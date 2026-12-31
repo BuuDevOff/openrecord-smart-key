@@ -1,0 +1,42 @@
+# A tag such as v1.0.0 packs the effect into one .orplugin file, and publishes it
+# with the pictures of the listing. There is no program to build.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag is the version of the plugin
+        run: |
+          test "v$(jq -r .plugin_version plugin.json)" = "$GITHUB_REF_NAME"
+          grep -q "/download/$GITHUB_REF_NAME/" openrecord-listing.json
+      - run: cargo test --manifest-path check/Cargo.toml
+      - run: cargo install --git https://github.com/BuuDevOff/OpenRecord openrecord-cli --bin or
+      - run: or plugin check
+      - name: Pack and sign
+        env:
+          PUBLISHER_SEED: ${{ secrets.PUBLISHER_SEED }}
+        run: |
+          umask 077
+          printf %s "$PUBLISHER_SEED" | base64 -d > "$RUNNER_TEMP/publisher.seed"
+          or plugin pack --key "$RUNNER_TEMP/publisher.seed" --out smart-key.orplugin
+          rm "$RUNNER_TEMP/publisher.seed"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "OR Smart Key ${GITHUB_REF_NAME#v}" \
+            --notes "$(jq -r .news openrecord-listing.json)" \
+            smart-key.orplugin openrecord-listing.json \
+            listing/logo.png listing/banner.png listing/before-after.png \
+            listing/against-plain-key.png listing/presets.png
