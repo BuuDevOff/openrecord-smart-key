@@ -4,7 +4,7 @@
 
 use openrecord_plugins::card_effect::CardEffect;
 use smart_key_check::scene::{score, Drawn, Figure, Scene};
-use smart_key_check::{card, plugin, software, Picture, SmartKey, Values};
+use smart_key_check::{card, plugin, software, Picture, SmartKey};
 
 const WIDTH: u32 = 960;
 const HEIGHT: u32 = 540;
@@ -55,7 +55,7 @@ fn openrecord_reads_the_effect() {
     let read = read.expect("a rule is broken");
     assert_eq!(read.description.passes.len(), 9);
     assert_eq!(read.description.settings.len(), 8);
-    assert_eq!(read.description.remembers, Some(7));
+    assert_eq!(read.description.remembers, Some(8));
     assert_eq!(read.description.presets.len(), 4);
 }
 
@@ -84,8 +84,7 @@ fn the_shaders_and_the_description_agree() {
         "const AUTO: i32 = 0; const GREEN: i32 = 1; const BLUE: i32 = 2; const PICKED: i32 = 3;"
     ));
     assert!(read("fill.wgsl").contains("const AUTO: i32 = 0;"));
-    // The fill passes count from the third pass, and the field is the one
-    // remembered.
+    // The fill passes count from the third pass.
     let passes: Vec<String> = serde_json::from_str::<serde_json::Value>(&read("effect.json"))
         .unwrap()["passes"]
         .as_array()
@@ -459,11 +458,33 @@ fn transparent_parts_and_odd_sizes() {
     }
 }
 
-/// A still screen filmed with noise: the color found for each place stops
-/// moving after a few frames. The mask of each frame is made from that frame
-/// alone: what moves in it is the noise of each pixel.
+/// Percent of the pixels the figure covers in part whose mask moves by more
+/// than 16 steps of 255 from one frame to the next, over the last frames.
+fn edges_that_move(key: &SmartKey, frames: &[Drawn]) -> f64 {
+    key.forget();
+    let masks: Vec<Vec<u8>> = frames
+        .iter()
+        .map(|frame| {
+            key.read(&key.draw(&key.upload(&frame.picture), &[]))
+                .alpha()
+        })
+        .collect();
+    let (mut moved, mut edges) = (0.0, 0.0);
+    for pair in masks[5..].windows(2) {
+        for ((a, b), truth) in pair[0].iter().zip(&pair[1]).zip(&frames[0].truth) {
+            if (1..255).contains(truth) {
+                edges += 1.0;
+                moved += f64::from(u8::from(a.abs_diff(*b) > 16));
+            }
+        }
+    }
+    100.0 * moved / edges
+}
+
+/// A still scene filmed with noise: with the memory of the frame before, the
+/// edges of the mask move far less from frame to frame than without.
 #[test]
-fn a_still_screen_does_not_flicker() {
+fn a_still_scene_does_not_flicker() {
     for mut key in SmartKey::all() {
         let frames: Vec<Drawn> = (1..=10)
             .map(|seed| {
@@ -474,47 +495,49 @@ fn a_still_screen_does_not_flicker() {
                 .draw()
             })
             .collect();
-        let moved = |key: &SmartKey, values: Values| {
-            key.forget();
-            let all: Vec<Picture> = frames
-                .iter()
-                .map(|frame| key.read(&key.draw(&key.upload(&frame.picture), values)))
-                .collect();
-            let apart = |a: &Picture, b: &Picture| {
-                let (sum, most) =
-                    a.data
-                        .iter()
-                        .zip(&b.data)
-                        .fold((0.0, 0), |(sum, most), (a, b)| {
-                            (sum + f64::from(a.abs_diff(*b)), most.max(a.abs_diff(*b)))
-                        });
-                #[allow(clippy::cast_precision_loss)]
-                (sum / a.data.len() as f64, most)
-            };
-            // The last frames, once the memory has settled.
-            (apart(&all[7], &all[8]), apart(&all[8], &all[9]))
-        };
-        // The field: read as a picture by showing it through the first passes.
+        key.memory = true;
+        let with = edges_that_move(&key, &frames);
+        key.memory = false;
+        let without = edges_that_move(&key, &frames);
+        assert!(with <= 1.0 && without >= 5.0 * with, "{with} {without}");
+        // The memory does not cost the mask its truth.
         key.memory = true;
         key.forget();
-        let mut fields = Vec::new();
+        let mut last = None;
         for frame in &frames {
-            let source = key.upload(&frame.picture);
-            let _made = key.draw(&source, &[]);
-            fields.push(key.remembered().unwrap());
+            last = Some(key.read(&key.draw(&key.upload(&frame.picture), &[])));
         }
-        assert_eq!(fields[8], fields[9], "the field still moves");
-        let with = moved(&key, &[("mask", "true")]);
-        key.memory = false;
-        let without = moved(&key, &[("mask", "true")]);
-        // The mask itself is not held: what moves in it is the noise of each
-        // pixel, with the memory as without.
-        for ((mean, _), (other, _)) in [(with.0, without.0), (with.1, without.1)] {
-            assert!(
-                mean <= 0.05 && (mean - other).abs() <= 0.005,
-                "{with:?} {without:?}"
-            );
+        let made = score(&last.unwrap().alpha(), &frames[9].truth);
+        assert!(
+            made.left <= 0.05 && made.holes <= 0.05 && made.mean <= 0.15,
+            "{made:?}"
+        );
+    }
+}
+
+/// The figure moves across the picture, 12 pixels a frame: the mask follows it
+/// at once, and nothing of where it was is left.
+#[test]
+fn a_figure_that_moves_leaves_no_ghost() {
+    for key in SmartKey::all() {
+        key.forget();
+        let mut made = None;
+        let mut truth = Vec::new();
+        for step in 0..8_u8 {
+            let scene = Scene {
+                moved: -0.2 + 0.0222 * f32::from(step),
+                seed: u32::from(step) + 1,
+                ..Scene::new(WIDTH, HEIGHT)
+            };
+            let drawn = scene.draw();
+            made = Some(key.read(&key.draw(&key.upload(&drawn.picture), &[])));
+            truth = drawn.truth;
         }
+        let made = score(&made.unwrap().alpha(), &truth);
+        assert!(
+            made.left <= 0.05 && made.holes <= 0.05 && made.mean <= 0.2,
+            "{made:?}"
+        );
     }
 }
 

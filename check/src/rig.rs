@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -47,7 +48,7 @@ pub struct SmartKey {
     remembers: usize,
     pools: RefCell<HashMap<(u32, u32), TexturePool>>,
     /// What the pass remembered gave for the frame before.
-    before: RefCell<Option<PooledTexture>>,
+    before: RefCell<Option<Rc<PooledTexture>>>,
     /// Whether a frame reads the one before, as in OpenRecord.
     pub memory: bool,
 }
@@ -191,12 +192,6 @@ impl SmartKey {
         .unwrap()
     }
 
-    /// What the pass remembered gave for the last frame drawn.
-    #[must_use]
-    pub fn remembered(&self) -> Option<Picture> {
-        self.before.borrow().as_ref().map(|kept| self.read(kept))
-    }
-
     /// Forget the frame before: the next one is the first.
     pub fn forget(&self) {
         self.before.borrow_mut().take();
@@ -221,7 +216,7 @@ impl SmartKey {
         let inputs = EffectInputs {
             picture,
             original,
-            before: before.as_ref(),
+            before: before.as_deref(),
             image: None,
         };
         let shader = &self.shaders[self.passes[index].shader];
@@ -233,26 +228,26 @@ impl SmartKey {
     }
 
     /// The passes up to `last` on `source`: what that one gave.
-    fn draw_to(&self, source: &PooledTexture, values: Values, last: usize) -> PooledTexture {
+    fn draw_to(&self, source: &PooledTexture, values: Values, last: usize) -> Rc<PooledTexture> {
         let params = self.params(values);
         let (width, height) = source.size();
-        let mut made: Vec<PooledTexture> = Vec::new();
+        let mut made: Vec<Rc<PooledTexture>> = Vec::new();
         for (index, pass) in self.passes.iter().enumerate().take(last + 1) {
             let size = (width.div_ceil(pass.shrink), height.div_ceil(pass.shrink));
-            let picture = made.last().unwrap_or(source);
-            made.push(self.pass(index, params, (picture, source), size));
+            let picture = made.last().map_or(source, |made| &**made);
+            made.push(Rc::new(self.pass(index, params, (picture, source), size)));
         }
         self.device.lock_context().flush();
-        let given = made.pop().unwrap();
-        if self.memory && last > self.remembers {
-            *self.before.borrow_mut() = Some(made.swap_remove(self.remembers));
+        // Only a whole frame is remembered.
+        if self.memory && last == self.passes.len() - 1 {
+            *self.before.borrow_mut() = Some(Rc::clone(&made[self.remembers]));
         }
-        given
+        made.pop().unwrap()
     }
 
     /// Every pass on `source`, as one frame of it.
     #[must_use]
-    pub fn draw(&self, source: &PooledTexture, values: Values) -> PooledTexture {
+    pub fn draw(&self, source: &PooledTexture, values: Values) -> Rc<PooledTexture> {
         self.draw_to(source, values, self.passes.len() - 1)
     }
 
@@ -264,11 +259,17 @@ impl SmartKey {
         Picture::from_bgra(image.width, image.height, &rows.collect::<Vec<u8>>())
     }
 
-    /// `picture` through the effect, as a first frame.
+    /// `picture` through the effect, as a still source gives it: the sixth
+    /// frame of the same picture, when the mask has settled.
     #[must_use]
     pub fn run(&self, picture: &Picture, values: Values) -> Picture {
         self.forget();
-        let made = self.read(&self.draw(&self.upload(picture), values));
+        let source = self.upload(picture);
+        let mut made = self.draw(&source, values);
+        for _ in 0..5 {
+            made = self.draw(&source, values);
+        }
+        let made = self.read(&made);
         self.forget();
         made
     }
@@ -278,7 +279,7 @@ impl SmartKey {
     #[must_use]
     pub fn field(&self, picture: &Picture, values: Values) -> Picture {
         self.forget();
-        self.read(&self.draw_to(&self.upload(picture), values, self.remembers))
+        self.read(&self.draw_to(&self.upload(picture), values, self.passes.len() - 2))
     }
 
     /// `picture` keyed against one color for the whole picture: the last pass
@@ -290,6 +291,7 @@ impl SmartKey {
         let source = self.upload(picture);
         let last = self.passes.len() - 1;
         let size = (picture.width, picture.height);
+        self.forget();
         self.read(&self.pass(last, self.params(values), (&flat, &source), size))
     }
 

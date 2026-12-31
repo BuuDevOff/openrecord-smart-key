@@ -101,8 +101,13 @@ pub struct Scene {
     /// The light of the whole room: 1 is a lit one.
     pub light: f32,
     /// Whether the light is uneven: a slope from left to right, a hot spot
-    /// under a warm lamp, a dark corner, and a cooler light on the far side.
+    /// and a dark corner.
     pub uneven: bool,
+    /// Whether uneven light changes the color of the screen too, as it does in
+    /// a room: the lamp of the hot spot is warm and washes the color out, and
+    /// the far side is lit by a cooler light. Without it only the brightness
+    /// of the screen changes.
+    pub tinted: bool,
     /// Whether the screen has folds, drawn as three darker bands.
     pub folds: bool,
     /// The noise of the camera, in steps of 255, each way.
@@ -110,6 +115,8 @@ pub struct Scene {
     /// The noise of one frame: another seed is another frame of the same scene.
     pub seed: u32,
     pub figure: Figure,
+    /// How far to the right the figure is from the middle.
+    pub moved: f32,
 }
 
 impl Scene {
@@ -122,10 +129,12 @@ impl Scene {
             blue: false,
             light: 1.0,
             uneven: true,
+            tinted: true,
             folds: true,
             noise: 2.0,
             seed: 1,
             figure: Figure::Usual,
+            moved: 0.0,
         }
     }
 }
@@ -202,7 +211,9 @@ impl Scene {
             let hot = (-((u - 0.45).powi(2) + (v - 0.25).powi(2)) / (2.0 * 0.16 * 0.16)).exp();
             let corner = ((u - 1.778).powi(2) + (v - 1.0).powi(2)).sqrt();
             light *= (slope + 0.25 * hot) * (1.0 - 0.6 * smooth(1.0 - corner / 0.6));
-            lamp = 0.3 * hot * self.light;
+            if self.tinted {
+                lamp = 0.3 * hot * self.light;
+            }
         }
         if self.folds {
             // Each fold: a point it goes through, its direction, its half width.
@@ -220,13 +231,11 @@ impl Scene {
         (light, lamp)
     }
 
-    /// The screen alone at `u`, `v`. Uneven light changes its color too, as it
-    /// does in a room: the lamp of the hot spot is warm and washes the color
-    /// out, and the far side is lit by a cooler light.
+    /// The screen alone at `u`, `v`.
     fn screen(&self, u: f32, v: f32) -> [f32; 3] {
         let (light, lamp) = self.lit(u, v);
         let mut color = self.screen_color();
-        if self.uneven {
+        if self.uneven && self.tinted {
             let cool = if self.blue { COOL_BLUE } else { COOL_GREEN };
             color = mix(color, cool, 0.6 * (u / 1.778));
         }
@@ -260,7 +269,7 @@ fn segment(u: f32, v: f32, (ax, ay): (f32, f32), (bx, by): (f32, f32)) -> f32 {
 type Strand = ((f32, f32), (f32, f32), f32);
 
 /// The strands of hair.
-fn strands() -> Vec<Strand> {
+fn strands(middle: f32) -> Vec<Strand> {
     (0..18_u32)
         .map(|i| {
             #[allow(clippy::cast_precision_loss)]
@@ -268,7 +277,7 @@ fn strands() -> Vec<Strand> {
             let bend = 0.5 * noise(i, 7, 0, 3);
             let length = 0.085 + 0.045 * noise(i, 9, 1, 3);
             let width = 0.0034 + 0.0012 * noise(i, 11, 2, 3);
-            let from = (MIDDLE + 0.118 * turn.cos(), 0.345 + 0.108 * turn.sin());
+            let from = (middle + 0.118 * turn.cos(), 0.345 + 0.108 * turn.sin());
             let to = (
                 from.0 + length * (turn + bend).cos(),
                 from.1 + length * (turn + bend).sin(),
@@ -290,6 +299,7 @@ impl Scene {
     fn figure_at(&self, u: f32, v: f32, lines: &[Strand]) -> Layer {
         #[allow(clippy::cast_precision_loss)]
         let pixels = self.height as f32;
+        let middle = MIDDLE + self.moved;
         let mut made = ([0.0; 3], 0.0);
         let mut strand = 0.0_f32;
         if self.figure == Figure::None {
@@ -300,7 +310,7 @@ impl Scene {
             strand = strand.max(alpha);
             over(&mut made, HAIR, alpha);
         }
-        let hair = cover(ellipse(u, v, (MIDDLE, 0.345), (0.125, 0.115)) * pixels);
+        let hair = cover(ellipse(u, v, (middle, 0.345), (0.125, 0.115)) * pixels);
         over(&mut made, HAIR, hair);
         let half = if self.figure == Figure::Wide {
             0.46
@@ -312,15 +322,15 @@ impl Scene {
         } else {
             TOP
         };
-        let body = cover(rounded(u, v, (MIDDLE, 0.97), (half, 0.34), 0.10) * pixels);
+        let body = cover(rounded(u, v, (middle, 0.97), (half, 0.34), 0.10) * pixels);
         // The screen lights the left of the figure with its own color.
-        let reflection = 0.4 * smooth((MIDDLE - 0.03 - u) / 0.22);
+        let reflection = 0.4 * smooth((middle - 0.03 - u) / 0.22);
         let glow = self.screen_color().map(|part| part * self.light.min(1.0));
         let lit = |color| mix(color, glow, reflection);
         over(&mut made, lit(top), body);
-        let neck = cover(rounded(u, v, (MIDDLE, 0.585), (0.045, 0.08), 0.02) * pixels);
+        let neck = cover(rounded(u, v, (middle, 0.585), (0.045, 0.08), 0.02) * pixels);
         over(&mut made, lit(SKIN), neck);
-        let face = cover(ellipse(u, v, (MIDDLE, 0.42), (0.092, 0.12)) * pixels);
+        let face = cover(ellipse(u, v, (middle, 0.42), (0.092, 0.12)) * pixels);
         over(&mut made, lit(SKIN), face);
         Layer {
             color: made.0,
@@ -334,7 +344,7 @@ impl Scene {
     /// does, not in the numbers of the picture.
     #[must_use]
     pub fn draw(&self) -> Drawn {
-        let lines = strands();
+        let lines = strands(MIDDLE + self.moved);
         let count = (self.width * self.height) as usize;
         let mut truth = Vec::with_capacity(count);
         let mut reflection = Vec::with_capacity(count);

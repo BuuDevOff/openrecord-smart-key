@@ -10,7 +10,7 @@
     {"shader": "field.wgsl", "shrink": 16},
     {"shader": "key.wgsl"}
   ],
-  "remembers": 7,
+  "remembers": 8,
   "settings": [
     {"key": "screen", "label": {"en": "Screen color", "fr": "Couleur de l'écran"}, "control": {"type": "choice", "default": "auto", "options": [
         {"value": "auto", "label": {"en": "Automatic (green or blue)", "fr": "Automatique (vert ou bleu)"}},

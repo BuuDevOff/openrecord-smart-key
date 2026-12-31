@@ -1,4 +1,6 @@
 // Pass 8, full size: each pixel against the color of the screen at its place.
+// It is the pass that remembers: `before_pixel` is what it gave for the frame
+// before.
 // Settings, in the order of effect.json:
 // 0 screen color, 1 picked color, 2 strength, 3 edge softness, 4 spill removal,
 // 5 keep shadows, 6 clean-up, 7 show the mask.
@@ -113,6 +115,14 @@ fn effect(uv: vec2f) -> vec4f {
   // A screen with little color is trusted little.
   let sure = smoothstep(0.0002, 0.0008, ss);
   a = mix(1.0, a, sure);
+
+  // The noise of a camera moves the mask a little at each frame, most on the
+  // edges: a small move goes a quarter of the way, which 8 bits round to
+  // nothing once it is close, so a still edge stays still. A large move is
+  // something that moved: it is taken at once.
+  let was = before_pixel(at);
+  let old = min(select(was.a, was.r, mask) / p.a, 1.0);
+  a = mix(old, a, mix(0.25, 1.0, smoothstep(0.08, 0.3, abs(a - old))));
   if (mask) { return vec4f(a * p.a, a * p.a, a * p.a, 1.0); }
   return vec4f(mix(rgb, front, sure) * a, a) * p.a;
 }
