@@ -157,8 +157,8 @@ mod pictures {
         let four = [plain.clone(), after.clone(), grey(&plain), grey(&after)];
         save(&sheet(&four, 2, 14), "against-plain-key.png");
 
-        // Each preset on the scene it is for: the scene above, the result below.
-        let small = Scene::new(384, 216);
+        // Each preset on the scene it is for: the scene, and the result beside it.
+        let small = Scene::new(640, 360);
         let scenes = [
             ("Uneven light", small),
             (
@@ -190,8 +190,13 @@ mod pictures {
             .collect();
         let results = scenes.iter().zip(&sources);
         let results = results.map(|((name, _), source)| key.run(source, &preset(&presets, name)));
-        let all: Vec<Picture> = sources.iter().cloned().chain(results).collect();
-        save(&sheet(&all, 4, 12), "presets.png");
+        let all: Vec<Picture> = sources
+            .iter()
+            .cloned()
+            .zip(results)
+            .flat_map(|(a, b)| [a, b])
+            .collect();
+        save(&sheet(&all, 2, 12), "presets.png");
 
         // The banner: the scene on the left, and on the right the same figure
         // keyed and put in front of a dusk.

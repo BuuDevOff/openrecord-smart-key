@@ -22,7 +22,7 @@ fn how_long_it_takes() {
     ];
     for (width, height) in [(1920, 1080), (2560, 1440), (3840, 2160)] {
         let source = key.upload(&Scene::new(width, height).draw().picture);
-        // The card settles first: its first frames at a new size are slower.
+        // Frames drawn before those that count.
         let _ = key.time(&source, &[], 120);
         for (name, values) in cases {
             // Three times: the middle of 60 frames each.
@@ -62,7 +62,19 @@ fn how_far_from_the_truth() {
     let key = SmartKey::new(card);
     let lit = Scene::new(960, 540);
     let scenes = [
-        ("Uneven light, folds", "Uneven light", lit),
+        (
+            "Uneven light that changes the color too, folds",
+            "Uneven light",
+            lit,
+        ),
+        (
+            "Uneven light that changes the brightness only, folds",
+            "Uneven light",
+            Scene {
+                tinted: false,
+                ..lit
+            },
+        ),
         (
             "Dark room",
             "Dark room",
@@ -125,6 +137,11 @@ fn how_far_from_the_truth() {
             &format!("OR Smart Key, its best ({set})"),
             score(&best.alpha(), &drawn.truth),
         );
+        let same = key.plain(&drawn.picture, drawn.mean_screen, &[]);
+        line(
+            "same key, one color, untouched",
+            score(&same.alpha(), &drawn.truth),
+        );
         let (set, same) = key.best_plain(&drawn.picture, known, &[]);
         line(
             &format!("same key, one color ({set})"),
@@ -139,50 +156,84 @@ fn how_far_from_the_truth() {
     }
 }
 
-/// How much the mask and the color of the screen move from one frame to the
-/// next of a still scene filmed with noise, with the memory and without.
+/// How much the mask moves from one frame to the next of a still scene filmed
+/// with noise, with the memory and without, and where the pixels that move by
+/// more than 16 steps of 255 are.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn how_still_it_is() {
     let Some(card) = card() else { return };
     let mut key = SmartKey::new(card);
-    let frames: Vec<_> = (1..=12)
-        .map(|seed| {
+    let lit = Scene::new(960, 540);
+    let dark = key
+        .presets()
+        .into_iter()
+        .find(|(n, _)| n == "Dark room")
+        .unwrap()
+        .1;
+    let dark: Vec<(&str, &str)> = dark.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    for (name, scene, values) in [
+        ("lit, untouched", lit, Vec::new()),
+        (
+            "dark room, untouched",
             Scene {
-                seed,
-                ..Scene::new(960, 540)
+                light: 0.35,
+                noise: 3.0,
+                ..lit
+            },
+            Vec::new(),
+        ),
+        (
+            "dark room, preset Dark room",
+            Scene {
+                light: 0.35,
+                noise: 3.0,
+                ..lit
+            },
+            dark,
+        ),
+    ] {
+        let truth = scene.draw().truth;
+        let frames: Vec<_> = (1..=12)
+            .map(|seed| Scene { seed, ..scene }.draw().picture)
+            .collect();
+        for memory in [true, false] {
+            key.memory = memory;
+            key.forget();
+            let mut masks = Vec::new();
+            for frame in &frames {
+                masks.push(key.read(&key.draw(&key.upload(frame), &values)).alpha());
             }
-            .draw()
-            .picture
-        })
-        .collect();
-    for memory in [true, false] {
-        key.memory = memory;
-        key.forget();
-        let mut masks = Vec::new();
-        let mut fields = Vec::new();
-        for frame in &frames {
-            masks.push(key.read(&key.draw(&key.upload(frame), &[("mask", "true")])));
-            fields.push(if memory {
-                key.remembered().unwrap()
-            } else {
-                key.field(frame, &[])
-            });
+            let apart = |all: &[Vec<u8>]| {
+                let pairs = all[6..].windows(2);
+                let (sum, count) = pairs.fold((0.0, 0.0), |(sum, count), pair| {
+                    let moved = pair[0].iter().zip(&pair[1]);
+                    let moved: f64 = moved.map(|(a, b)| f64::from(a.abs_diff(*b))).sum();
+                    #[allow(clippy::cast_precision_loss)]
+                    (sum + moved, count + pair[0].len() as f64)
+                });
+                sum / count
+            };
+            // Pixels that move by more than 16, by what they are: screen,
+            // figure, edge. In percent of each kind, a pair of frames.
+            let mut jumps = [0.0_f64; 3];
+            let mut kinds = [0.0_f64; 3];
+            for pair in masks[6..].windows(2) {
+                for ((a, b), truth) in pair[0].iter().zip(&pair[1]).zip(&truth) {
+                    let kind = match truth {
+                        0 => 0,
+                        255 => 1,
+                        _ => 2,
+                    };
+                    kinds[kind] += 1.0;
+                    jumps[kind] += f64::from(u8::from(a.abs_diff(*b) > 16));
+                }
+            }
+            let [screen, figure, edge] = [0, 1, 2].map(|kind| 100.0 * jumps[kind] / kinds[kind]);
+            println!(
+                "{name}, memory {memory}: the mask moves by {:.4} of 255 a pixel; more than 16: {screen:.4} % of the screen, {figure:.4} % of the figure, {edge:.2} % of the edges",
+                apart(&masks)
+            );
         }
-        let apart = |all: &[smart_key_check::Picture]| {
-            let pairs = all[6..].windows(2);
-            let (sum, count) = pairs.fold((0.0, 0.0), |(sum, count), pair| {
-                let moved = pair[0].data.iter().zip(&pair[1].data);
-                let moved: f64 = moved.map(|(a, b)| f64::from(a.abs_diff(*b))).sum();
-                #[allow(clippy::cast_precision_loss)]
-                (sum + moved, count + pair[0].data.len() as f64)
-            });
-            sum / count
-        };
-        println!(
-            "memory {memory}: the mask moves by {:.4} of 255 a pixel, the color of the screen by {:.4}",
-            apart(&masks),
-            apart(&fields)
-        );
     }
 }
