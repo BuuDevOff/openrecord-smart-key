@@ -1,9 +1,9 @@
 {
   "title": "OR Smart Key",
   "author": "BuuDevOff",
-  "description": "Removes a green or blue screen that is badly lit: dark corners, hot spots, folds and shadows, without leaving patches.",
+  "description": "Removes a green or blue screen that is badly lit: dark corners, hot spots, folds and shadows that a plain key leaves as patches.",
   "local_description": {
-    "fr-FR": "Retire un écran vert ou bleu mal éclairé : coins sombres, points chauds, plis et ombres, sans laisser de taches."
+    "fr-FR": "Retire un écran vert ou bleu mal éclairé : coins sombres, points chauds, plis et ombres qu'une incrustation simple laisse en taches."
   },
   "logo": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/logo.png",
   "banner": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/banner.png",
@@ -18,7 +18,7 @@
     },
     {
       "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/presets.png",
-      "alt": "Four drawn scenes, uneven light, a dark room, a wrinkled screen and a blue screen, and under each what its preset gives."
+      "alt": "Four drawn scenes, uneven light, a dark room, a wrinkled screen and a blue screen, and beside each what its preset gives."
     }
   ],
   "contact": "contact@openrecord.studio",
@@ -31,9 +31,9 @@
     "webcam",
     "background"
   ],
-  "details": "For a green or blue screen that is not lit evenly. A plain key compares every pixel to one color, so a dark corner, a hot spot or a fold stays as a patch. This filter finds the color of the screen at each place of the picture and follows its light.\n\n- Works as it is on a badly lit green screen\n- Automatic green or blue, or a color you pick\n- Shadows and folds removed, or shadows kept\n- Soft edges, thin hair kept, the screen's reflection on the subject turned neutral\n- Clean-up of specks and holes, and a view of the mask to tune\n- 4 presets: Uneven light, Dark room, Wrinkled screen, Blue screen\n\nNo machine-learning model: it runs on the graphics card, inside OpenRecord, in about 0.2 ms at 1920 x 1080 on the card it was measured on.\n\nIt cannot keep a subject that wears the screen's color, nor remove a screen so dark or so bright that it has no color left. It was tried on drawn pictures.",
+  "details": "For a green or blue screen that is not lit evenly. A plain key compares every pixel to one color, so a dark corner, a hot spot or a fold stays as a patch. This filter finds the color of the screen at each place of the picture and follows its light.\n\n- Works as it is on a badly lit green screen\n- Automatic green or blue, or a color you pick\n- Shadows and folds removed, or shadows kept\n- Soft edges that do not shimmer on a still subject, thin hair kept, the screen's reflection on the subject turned neutral\n- Clean-up of specks and holes, and a view of the mask to tune\n- 4 presets: Uneven light, Dark room, Wrinkled screen, Blue screen\n\nNo machine-learning model: it runs on the graphics card, inside OpenRecord, in about 0.2 ms at 1920 x 1080 on the card it was measured on.\n\nIt cannot keep a subject that wears the screen's color, nor remove a screen so dark or so bright that it has no color left. It was tried on drawn pictures.",
   "local_details": {
-    "fr-FR": "Pour un écran vert ou bleu qui n'est pas éclairé partout pareil. Une incrustation simple compare chaque pixel à une seule couleur : un coin sombre, un point chaud ou un pli reste alors en tache. Ce filtre trouve la couleur de l'écran à chaque endroit de l'image et suit sa lumière.\n\n- Fonctionne tel quel sur un écran vert mal éclairé\n- Vert ou bleu automatique, ou une couleur que vous choisissez\n- Ombres et plis retirés, ou ombres gardées\n- Bords doux, cheveux fins gardés, reflet de l'écran sur le sujet rendu neutre\n- Nettoyage des points et des trous, et affichage du masque pour régler\n- 4 préréglages : Lumière inégale, Pièce sombre, Écran froissé, Écran bleu\n\nAucun modèle d'apprentissage automatique : il tourne sur la carte graphique, dans OpenRecord, en 0,2 ms environ en 1920 x 1080 sur la carte où il a été mesuré.\n\nIl ne peut pas garder un sujet qui porte la couleur de l'écran, ni retirer un écran si sombre ou si clair qu'il n'a plus de couleur. Il a été essayé sur des images dessinées."
+    "fr-FR": "Pour un écran vert ou bleu qui n'est pas éclairé partout pareil. Une incrustation simple compare chaque pixel à une seule couleur : un coin sombre, un point chaud ou un pli reste alors en tache. Ce filtre trouve la couleur de l'écran à chaque endroit de l'image et suit sa lumière.\n\n- Fonctionne tel quel sur un écran vert mal éclairé\n- Vert ou bleu automatique, ou une couleur que vous choisissez\n- Ombres et plis retirés, ou ombres gardées\n- Bords doux qui ne scintillent pas sur un sujet immobile, cheveux fins gardés, reflet de l'écran sur le sujet rendu neutre\n- Nettoyage des points et des trous, et affichage du masque pour régler\n- 4 préréglages : Lumière inégale, Pièce sombre, Écran froissé, Écran bleu\n\nAucun modèle d'apprentissage automatique : il tourne sur la carte graphique, dans OpenRecord, en 0,2 ms environ en 1920 x 1080 sur la carte où il a été mesuré.\n\nIl ne peut pas garder un sujet qui porte la couleur de l'écran, ni retirer un écran si sombre ou si clair qu'il n'a plus de couleur. Il a été essayé sur des images dessinées."
   },
   "news": "First version.",
   "local_news": {

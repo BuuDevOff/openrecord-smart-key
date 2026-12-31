@@ -78,8 +78,8 @@ Voir [Limits](../README.md#limits) dans le README (en anglais) :
 - Le flou de mouvement laisse un bord en partie transparent, parfois une
   traînée légère.
 - Les cheveux sombres très fins sont affinés.
-- Le masque n'est pas tenu d'une image à la suivante : seule la couleur de
-  l'écran l'est.
+- Dans une pièce sombre le masque scintille encore : le bruit d'une image
+  sombre fait des points que rien ne distingue d'un mouvement.
 - Le reflet de l'écran devient gris, il n'est pas remplacé par la couleur de ce
   qui l'entoure.
 - Le filtre a été essayé sur des images dessinées seulement, jamais sur l'image
