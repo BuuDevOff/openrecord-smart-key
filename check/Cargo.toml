@@ -2,7 +2,7 @@
 # is effect.json and the WGSL files: nothing here is in the package.
 [package]
 name = "smart-key-check"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 # What OpenRecord is built with.
 rust-version = "1.100"

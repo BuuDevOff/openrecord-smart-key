@@ -1,24 +1,28 @@
 {
   "title": "OR Smart Key",
   "author": "BuuDevOff",
-  "description": "Removes a green or blue screen that is badly lit: dark corners, hot spots, folds and shadows that a plain key leaves as patches.",
+  "description": "Removes a badly lit screen: a green or blue screen, or a plain wall from yellow-green to blue, with dark corners, hot spots, folds, shadows and webcam grain.",
   "local_description": {
-    "fr-FR": "Retire un écran vert ou bleu mal éclairé : coins sombres, points chauds, plis et ombres qu'une incrustation simple laisse en taches."
+    "fr-FR": "Retire un écran mal éclairé : écran vert ou bleu, ou mur uni du vert-jaune au bleu, avec coins sombres, points chauds, plis, ombres et grain de webcam."
   },
-  "logo": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/logo.png",
-  "banner": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/banner.png",
+  "logo": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/logo.png",
+  "banner": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/banner.png",
   "image": [
     {
-      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/before-after.png",
+      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/before-after.png",
       "alt": "A drawn figure in front of an unevenly lit green screen with folds, and the same figure with the screen removed, at untouched settings."
     },
     {
-      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/against-plain-key.png",
+      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/against-plain-key.png",
       "alt": "The same drawn scene through a plain key at its best settings, which leaves patches of the screen, and through OR Smart Key at untouched settings, each with its mask."
     },
     {
-      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.0/presets.png",
+      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/presets.png",
       "alt": "Four drawn scenes, uneven light, a dark room, a wrinkled screen and a blue screen, and beside each what its preset gives."
+    },
+    {
+      "url": "https://github.com/BuuDevOff/openrecord-smart-key/releases/download/v1.0.1/olive-wall.png",
+      "alt": "A drawn figure with dark curls, a red top and a microphone arm, filmed with grain in front of a dark olive wall, and the same figure with the wall removed, at untouched settings."
     }
   ],
   "contact": "contact@openrecord.studio",
@@ -31,12 +35,12 @@
     "webcam",
     "background"
   ],
-  "details": "For a green or blue screen that is not lit evenly. A plain key compares every pixel to one color, so a dark corner, a hot spot or a fold stays as a patch. This filter finds the color of the screen at each place of the picture and follows its light.\n\n- Works as it is on a badly lit green screen\n- Automatic green or blue, or a color you pick\n- Shadows and folds removed, or shadows kept\n- Soft edges that do not shimmer on a still subject, thin hair kept, the screen's reflection on the subject turned neutral\n- Clean-up of specks and holes, and a view of the mask to tune\n- 4 presets: Uneven light, Dark room, Wrinkled screen, Blue screen\n\nNo machine-learning model: it runs on the graphics card, inside OpenRecord, in about 0.2 ms at 1920 x 1080 on the card it was measured on.\n\nIt cannot keep a subject that wears the screen's color, nor remove a screen so dark or so bright that it has no color left. It was tried on drawn pictures.",
+  "details": "For a screen that is not lit evenly. A plain key compares every pixel to one color, so a dark corner, a hot spot or a fold stays as a patch. This filter learns the color of the screen from the picture, finds it at each place and follows its light.\n\n- Works as it is on a badly lit green or blue screen, and on a plain wall of one strong color from yellow-green to blue, an olive wall under a weak lamp too\n- The color is learned from the picture, or you pick it\n- The grain of a webcam with little light is measured: a dark wall goes without salt and pepper\n- A picture with no screen is left as it is\n- Shadows and folds removed, or shadows kept\n- Soft edges that do not shimmer on a still subject, thin hair kept, the screen's reflection on the subject turned neutral, skin left its color\n- Clean-up of specks and holes, and a view of the mask to tune\n- 5 presets: Uneven light, Dark room, Wrinkled screen, Blue screen, Yellow-green wall\n\nNo machine-learning model: it runs on the graphics card, inside OpenRecord, in about 0.5 ms at 1920 x 1080 on the card it was measured on.\n\nIt cannot keep a subject that wears the screen's color, nor remove a screen so dark or so bright that it has no color left. A wall of a strong yellow, green or blue is taken for a screen whether you mean it or not. In a grainy picture, thin cables and curls lose a third of their opacity or more. It was tried on drawn pictures, not on a camera.",
   "local_details": {
-    "fr-FR": "Pour un écran vert ou bleu qui n'est pas éclairé partout pareil. Une incrustation simple compare chaque pixel à une seule couleur : un coin sombre, un point chaud ou un pli reste alors en tache. Ce filtre trouve la couleur de l'écran à chaque endroit de l'image et suit sa lumière.\n\n- Fonctionne tel quel sur un écran vert mal éclairé\n- Vert ou bleu automatique, ou une couleur que vous choisissez\n- Ombres et plis retirés, ou ombres gardées\n- Bords doux qui ne scintillent pas sur un sujet immobile, cheveux fins gardés, reflet de l'écran sur le sujet rendu neutre\n- Nettoyage des points et des trous, et affichage du masque pour régler\n- 4 préréglages : Lumière inégale, Pièce sombre, Écran froissé, Écran bleu\n\nAucun modèle d'apprentissage automatique : il tourne sur la carte graphique, dans OpenRecord, en 0,2 ms environ en 1920 x 1080 sur la carte où il a été mesuré.\n\nIl ne peut pas garder un sujet qui porte la couleur de l'écran, ni retirer un écran si sombre ou si clair qu'il n'a plus de couleur. Il a été essayé sur des images dessinées."
+    "fr-FR": "Pour un écran qui n'est pas éclairé partout pareil. Une incrustation simple compare chaque pixel à une seule couleur : un coin sombre, un point chaud ou un pli reste alors en tache. Ce filtre apprend la couleur de l'écran dans l'image, la trouve à chaque endroit et suit sa lumière.\n\n- Fonctionne tel quel sur un écran vert ou bleu mal éclairé, et sur un mur uni d'une couleur franche du vert-jaune au bleu, même un mur olive sous une lampe faible\n- La couleur est apprise de l'image, ou vous la choisissez\n- Le grain d'une webcam qui manque de lumière est mesuré : un mur sombre part sans points isolés\n- Une image sans écran est laissée telle quelle\n- Ombres et plis retirés, ou ombres gardées\n- Bords doux qui ne scintillent pas sur un sujet immobile, cheveux fins gardés, reflet de l'écran sur le sujet rendu neutre, peau laissée à sa couleur\n- Nettoyage des points et des trous, et affichage du masque pour régler\n- 5 préréglages : Lumière inégale, Pièce sombre, Écran froissé, Écran bleu, Mur vert-jaune\n\nAucun modèle d'apprentissage automatique : il tourne sur la carte graphique, dans OpenRecord, en 0,5 ms environ en 1920 x 1080 sur la carte où il a été mesuré.\n\nIl ne peut pas garder un sujet qui porte la couleur de l'écran, ni retirer un écran si sombre ou si clair qu'il n'a plus de couleur. Un mur d'un jaune, d'un vert ou d'un bleu franc est pris pour un écran, que vous le vouliez ou non. Dans une image qui a du grain, les câbles et les boucles de cheveux fins perdent un tiers de leur opacité ou plus. Il a été essayé sur des images dessinées, pas sur une caméra."
   },
-  "news": "First version.",
+  "news": "The color of the screen is now learned from the picture: an olive or yellow-green wall filmed by a webcam with little light is removed, its dark part too, without salt and pepper. A picture with no screen is left as it is. New preset: Yellow-green wall.",
   "local_news": {
-    "fr-FR": "Première version."
+    "fr-FR": "La couleur de l'écran est maintenant apprise de l'image : un mur olive ou vert-jaune filmé par une webcam qui manque de lumière est retiré, sa partie sombre aussi, sans points isolés. Une image sans écran est laissée telle quelle. Nouveau préréglage : Mur vert-jaune."
   }
 }

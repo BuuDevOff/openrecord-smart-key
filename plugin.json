@@ -3,7 +3,7 @@
   "version": 6,
   "id": "studio.openrecord.smart-key",
   "name": "OR Smart Key",
-  "plugin_version": "1.0.0",
+  "plugin_version": "1.0.1",
   "publisher": "OpenRecord",
   "license": "MIT",
   "kind": "effect",
