@@ -1,4 +1,4 @@
-// Pass 1, 16 times smaller: one point for 16 x 16 pixels. A cell counts in full
+// Pass 3, 16 times smaller: one point for 16 x 16 pixels. A cell counts in full
 // when nearly all of it is screen, and not at all when half of it is something
 // else: the edge of a subject must not tint the screen's color.
 fn effect(uv: vec2f) -> vec4f {

@@ -1,5 +1,7 @@
 {
   "passes": [
+    {"shader": "coarse.wgsl", "shrink": 32},
+    {"shader": "vote.wgsl", "shrink": 32},
     {"shader": "quarter.wgsl", "shrink": 4},
     {"shader": "sixteenth.wgsl", "shrink": 16},
     {"shader": "fill.wgsl", "shrink": 16},
@@ -8,12 +10,13 @@
     {"shader": "fill.wgsl", "shrink": 16},
     {"shader": "fill.wgsl", "shrink": 16},
     {"shader": "field.wgsl", "shrink": 16},
+    {"shader": "near.wgsl", "shrink": 4},
     {"shader": "key.wgsl"}
   ],
-  "remembers": 8,
+  "remembers": 11,
   "settings": [
     {"key": "screen", "label": {"en": "Screen color", "fr": "Couleur de l'écran"}, "control": {"type": "choice", "default": "auto", "options": [
-        {"value": "auto", "label": {"en": "Automatic (green or blue)", "fr": "Automatique (vert ou bleu)"}},
+        {"value": "auto", "label": {"en": "Automatic (learned from the picture)", "fr": "Automatique (apprise de l'image)"}},
         {"value": "green", "label": {"en": "Green", "fr": "Vert"}},
         {"value": "blue", "label": {"en": "Blue", "fr": "Bleu"}},
         {"value": "picked", "label": {"en": "A color you pick", "fr": "Une couleur que vous choisissez"}}
@@ -30,6 +33,7 @@
     {"label": {"en": "Uneven light", "fr": "Lumière inégale"}, "values": {"screen": "auto", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
     {"label": {"en": "Dark room", "fr": "Pièce sombre"}, "values": {"screen": "auto", "strength": "65", "softness": "40", "spill": "100", "shadows": "false", "clean-up": "60"}},
     {"label": {"en": "Wrinkled screen", "fr": "Écran froissé"}, "values": {"screen": "auto", "strength": "65", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
-    {"label": {"en": "Blue screen", "fr": "Écran bleu"}, "values": {"screen": "blue", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}}
+    {"label": {"en": "Blue screen", "fr": "Écran bleu"}, "values": {"screen": "blue", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
+    {"label": {"en": "Yellow-green wall", "fr": "Mur vert-jaune"}, "values": {"screen": "picked", "color": "#69702aff", "strength": "50", "softness": "35", "spill": "100", "shadows": "false", "clean-up": "40"}}
   ]
 }

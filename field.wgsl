@@ -1,4 +1,4 @@
-// Pass 7, 16 times smaller: the color of the screen at each place, smoothed over
+// Pass 9, 16 times smaller: the color of the screen at each place, smoothed over
 // three cells. It is opaque; black where the picture has no screen.
 fn effect(uv: vec2f) -> vec4f {
   let at = vec2i(uv * size());

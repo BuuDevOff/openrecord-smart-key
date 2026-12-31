@@ -53,10 +53,10 @@ fn openrecord_reads_the_effect() {
         std::fs::read(plugin().join(path)).ok()
     });
     let read = read.expect("a rule is broken");
-    assert_eq!(read.description.passes.len(), 9);
+    assert_eq!(read.description.passes.len(), 12);
     assert_eq!(read.description.settings.len(), 8);
-    assert_eq!(read.description.remembers, Some(8));
-    assert_eq!(read.description.presets.len(), 4);
+    assert_eq!(read.description.remembers, Some(11));
+    assert_eq!(read.description.presets.len(), 5);
 }
 
 /// The shaders read the settings by their place: the places are those of
@@ -79,12 +79,12 @@ fn the_shaders_and_the_description_agree() {
         .map(|o| o["value"].as_str().unwrap())
         .collect();
     assert_eq!(options, ["auto", "green", "blue", "picked"]);
-    let quarter = read("quarter.wgsl");
-    assert!(quarter.contains(
+    let vote = read("vote.wgsl");
+    assert!(vote.contains(
         "const AUTO: i32 = 0; const GREEN: i32 = 1; const BLUE: i32 = 2; const PICKED: i32 = 3;"
     ));
-    assert!(read("fill.wgsl").contains("const AUTO: i32 = 0;"));
-    // The fill passes count from the third pass.
+    // The fill passes count from the fifth pass, and the key reads the frame
+    // before from its own place.
     let passes: Vec<String> = serde_json::from_str::<serde_json::Value>(&read("effect.json"))
         .unwrap()["passes"]
         .as_array()
@@ -92,8 +92,13 @@ fn the_shaders_and_the_description_agree() {
         .iter()
         .map(|pass| pass["shader"].as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(passes[2..7], ["fill.wgsl"; 5]);
-    assert_eq!(passes[7], "field.wgsl");
+    assert_eq!(
+        passes[..4],
+        ["coarse.wgsl", "vote.wgsl", "quarter.wgsl", "sixteenth.wgsl"]
+    );
+    assert_eq!(passes[4..9], ["fill.wgsl"; 5]);
+    assert!(read("fill.wgsl").contains("let turn = i32(pass_index()) - 4;"));
+    assert_eq!(passes[9..], ["field.wgsl", "near.wgsl", "key.wgsl"]);
 }
 
 /// Every preset names settings that exist, with values in their bounds, and
@@ -271,8 +276,8 @@ fn a_blue_screen_with_its_preset() {
     }
 }
 
-/// Automatic: the whole picture says green or blue, so a blue top in front of
-/// a green screen stays, and a blue screen goes.
+/// Automatic: the whole picture says what color the screen is, so a blue top
+/// in front of a green screen stays, and a blue screen goes.
 #[test]
 fn automatic_finds_the_color_of_the_screen() {
     for key in SmartKey::all() {
@@ -379,8 +384,8 @@ fn reflected() -> Drawn {
     Scene::new(WIDTH, HEIGHT).draw()
 }
 
-/// A picture with no green and no blue screen comes back as it is: nothing is
-/// keyed when no screen is found.
+/// A picture with no screen comes back as it is: nothing is keyed when no
+/// screen is found. An ordinary room is in `webcam.rs`.
 #[test]
 fn a_picture_without_a_screen_is_left_alone() {
     let source = Picture::from_fn(320, 180, |x, y| {

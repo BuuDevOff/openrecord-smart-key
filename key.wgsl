@@ -1,4 +1,4 @@
-// Pass 8, full size: each pixel against the color of the screen at its place.
+// Pass 11, full size: each pixel against the color of the screen at its place.
 // It is the pass that remembers: `before_pixel` is what it gave for the frame
 // before.
 // Settings, in the order of effect.json:
@@ -27,7 +27,12 @@ fn effect(uv: vec2f) -> vec4f {
   if (p.a <= 0.0) { return vec4f(0.0); }
   let rgb = p.rgb / p.a;
   let mask = param(7u).x > 0.5;
-  let screen = picture(uv).rgb;
+  // The pass before: the color of the screen here, and in its alpha what the
+  // 64 pixels around say: 0.5 for nothing, more where they are all the
+  // screen, by the grain they have.
+  let around_here = picture(uv);
+  let screen = around_here.rgb / max(around_here.a, 0.00001);
+  let said = 2.0 * around_here.a - 1.0;
   let ys = luma(screen);
   let cs = chroma(screen, ys);
   let ss = dot(cs, cs);
@@ -87,10 +92,13 @@ fn effect(uv: vec2f) -> vec4f {
   // if it were the screen: a bright thing the screen lights is not the screen.
   t /= around * clamp(y / max(ys * around, 0.004), 1.0, 3.0);
 
-  // The noise of a camera is as large on a dark screen as on a bright one,
-  // and the color of a dark screen is small: the same noise moves it more.
-  // What is asked of a pixel to be the screen comes down as much.
-  t += clamp(0.024 * param(2u).x / 100.0 / sqrt(ss) - 0.05, 0.0, 0.35);
+  // The grain of a camera is as large on a dark screen as on a bright one,
+  // and the color of a dark screen is small: the same grain moves it more.
+  // What is asked of a pixel to be the screen comes down as much, where the
+  // pixels around are all the screen. A grain too small to count is left
+  // out: a clean picture is keyed pixel by pixel.
+  let asked = clamp(said * param(2u).x / 50.0 - 0.05, 0.0, 0.45);
+  t += asked;
 
   // A camera mixes a hair and the screen in light, and the picture holds the
   // square root of light, about: the square brings the mix back.
@@ -105,7 +113,10 @@ fn effect(uv: vec2f) -> vec4f {
   // The screen's color is taken out of the pixel's, its light is kept: a
   // reflection of the screen turns grey.
   let along = max(dot(cp, cs) / ss, 0.0);
-  let neutral = color(y, cp - param(4u).x / 100.0 * along * cs);
+  // Only what a color has of the screen's beyond what it has of another hue
+  // is a reflection: skin in front of a yellow-green wall keeps its yellow.
+  let lent = max(along - length(cp - along * cs) / sqrt(ss), 0.0);
+  let neutral = color(y, cp - param(4u).x / 100.0 * lent * cs);
   // On an edge the pixel is part screen: that part of the screen's light goes
   // too, so a hair is not left with a bright rim.
   let through = min(along, 0.95);

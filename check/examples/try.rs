@@ -1,7 +1,7 @@
 //! Prints how far the mask is from the truth, for settings given as
 //! `key=value`: `cargo run --example try -- strength=60`. `blue` among them
-//! makes the screen blue, and `folds` leaves the folds alone on it. With a
-//! folder in `TRY_OUT`, the masks are written there.
+//! makes the screen blue, `folds` leaves the folds alone on it, and `old` runs
+//! version 1.0.0. With a folder in `TRY_OUT`, the masks are written there.
 #[cfg(not(windows))]
 fn main() {}
 
@@ -9,10 +9,12 @@ fn main() {}
 fn main() {
     use resvg::tiny_skia;
     use smart_key_check::scene::{score, Scene};
-    use smart_key_check::{card, software, Picture, SmartKey};
+    use smart_key_check::{card, first_version, plugin, software, Picture, SmartKey};
     let args: Vec<String> = std::env::args().skip(1).collect();
     let values: Vec<(&str, &str)> = args.iter().filter_map(|a| a.split_once('=')).collect();
-    let key = SmartKey::new(card().unwrap_or_else(software));
+    let old = args.iter().any(|a| a == "old");
+    let folder = if old { first_version() } else { plugin() };
+    let key = SmartKey::of(card().unwrap_or_else(software), &folder);
     let save = |picture: &Picture, name: &str| {
         let Some(folder) = std::env::var_os("TRY_OUT") else {
             return;
@@ -52,7 +54,7 @@ fn main() {
         };
         let s = score(&smart.alpha(), &drawn.truth);
         println!(
-            "dark {dark} smart {s:.2?} strands {:.1}",
+            "dark {dark} smart {s:.3?} strands {:.1}",
             strands(&smart.alpha())
         );
         let plain = key.plain(&drawn.picture, drawn.mean_screen, &values);

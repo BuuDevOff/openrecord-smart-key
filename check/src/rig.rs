@@ -312,7 +312,8 @@ impl SmartKey {
     #[must_use]
     pub fn plain(&self, picture: &Picture, screen: [u8; 3], values: Values) -> Picture {
         let [r, g, b] = screen;
-        let flat = self.upload(&Picture::from_fn(16, 16, |_, _| [r, g, b, 255]));
+        // Half opaque: nothing is said of what is around each pixel.
+        let flat = self.upload(&Picture::from_fn(16, 16, |_, _| [r, g, b, 128]));
         let source = self.upload(picture);
         let last = self.passes.len() - 1;
         let size = (picture.width, picture.height);
