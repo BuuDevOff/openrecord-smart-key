@@ -28,8 +28,8 @@
   ],
   "presets": [
     {"label": {"en": "Uneven light", "fr": "Lumière inégale"}, "values": {"screen": "auto", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
-    {"label": {"en": "Dark room", "fr": "Pièce sombre"}, "values": {"screen": "auto", "strength": "65", "softness": "40", "spill": "100", "shadows": "false", "clean-up": "80"}},
-    {"label": {"en": "Wrinkled screen", "fr": "Écran froissé"}, "values": {"screen": "auto", "strength": "70", "softness": "35", "spill": "100", "shadows": "false", "clean-up": "60"}},
+    {"label": {"en": "Dark room", "fr": "Pièce sombre"}, "values": {"screen": "auto", "strength": "65", "softness": "40", "spill": "100", "shadows": "false", "clean-up": "60"}},
+    {"label": {"en": "Wrinkled screen", "fr": "Écran froissé"}, "values": {"screen": "auto", "strength": "65", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
     {"label": {"en": "Blue screen", "fr": "Écran bleu"}, "values": {"screen": "blue", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}}
   ]
 }

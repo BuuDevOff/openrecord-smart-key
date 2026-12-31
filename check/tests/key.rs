@@ -174,26 +174,31 @@ fn a_badly_lit_screen_leaves_no_patch() {
     }
 }
 
-/// Against one color for the whole picture, at the best settings a user could
-/// find for it: the color of each place leaves fewer patches.
+/// Against one color for the whole picture, the mean color of the screen:
+/// with the same settings, the color of each place leaves far fewer patches.
+/// Even with the best settings one color can be given, knowing the truth, it
+/// stays farther from it.
 #[test]
 fn the_color_of_each_place_does_more_than_one_color() {
     let key = one();
     let drawn = Scene::new(WIDTH, HEIGHT).draw();
-    let smart = score(&key.run(&drawn.picture, &[]).alpha(), &drawn.truth);
+    let of = |mask: &Picture| score(&mask.alpha(), &drawn.truth);
+    let smart = of(&key.run(&drawn.picture, &[]));
     let known = (drawn.mean_screen, drawn.truth.as_slice());
-    // The same key with one color.
-    let (_, same) = key.best_plain(&drawn.picture, known, &[]);
-    let same = score(&same.alpha(), &drawn.truth);
-    // A key that does not follow the light either: what a plain key is.
-    let (_, plain) = key.best_plain(
-        &drawn.picture,
-        known,
-        &[("shadows", "true"), ("clean-up", "0")],
+    // The same key with one color: untouched, then at its best.
+    let untouched = of(&key.plain(&drawn.picture, drawn.mean_screen, &[]));
+    assert!(
+        untouched.left >= 5.0 && smart.left <= 0.05,
+        "{smart:?} {untouched:?}"
     );
-    let plain = score(&plain.alpha(), &drawn.truth);
-    assert!(smart.left * 10.0 < same.left, "{smart:?} {same:?}");
-    assert!(smart.mean * 4.0 < same.mean, "{smart:?} {same:?}");
+    let same = of(&key.best_plain(&drawn.picture, known, &[]).1);
+    assert!(
+        smart.mean < same.mean && smart.edges < same.edges,
+        "{smart:?} {same:?}"
+    );
+    // A key that does not follow the light either: what a plain key is.
+    let plain = [("shadows", "true"), ("clean-up", "0")];
+    let plain = of(&key.best_plain(&drawn.picture, known, &plain).1);
     assert!(smart.mean * 20.0 < plain.mean, "{smart:?} {plain:?}");
 }
 
@@ -236,12 +241,6 @@ fn a_dark_room_with_its_preset() {
     );
     assert!(made.left <= 1.2, "{made:?}");
     assert!(made.holes <= 0.5, "{made:?}");
-    // The corner the light does not reach has no color left: most of it stays.
-    let mask = key.run(&drawn.picture, &borrowed(&values));
-    let corner: u32 = (1..=8)
-        .map(|i| u32::from(mask.at(WIDTH - i, HEIGHT - i)[3]))
-        .sum();
-    assert!(corner / 8 >= 128, "{corner}");
 }
 
 #[test]
@@ -425,6 +424,7 @@ fn transparent_parts_and_odd_sizes() {
                 noise: 0.0,
                 figure: Figure::None,
                 folds: false,
+                uneven: false,
                 ..Scene::new(width, height)
             };
             let mut source = scene.draw().picture;

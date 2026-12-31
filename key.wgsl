@@ -54,7 +54,7 @@ fn effect(uv: vec2f) -> vec4f {
       // The screen in a shadow or in a fold is darker, and as much less
       // colored: it is told by the color it has for its light.
       let ratio = yq / max(ys, 0.004);
-      let is_screen = ratio > 0.3 && ratio < 2.5 && part[k] > 0.7 * ratio;
+      let is_screen = ratio > 0.2 && ratio < 2.5 && part[k] > 0.7 * ratio;
       light[k] = select(0.0, ratio, is_screen);
       most = max(most, light[k]);
     }
@@ -66,7 +66,7 @@ fn effect(uv: vec2f) -> vec4f {
       for (var k = 0; k < 4; k++) {
         if (light[k] >= 0.85 * most) { sum += light[k]; count += 1.0; }
       }
-      around = clamp(sum / count, 0.45, 2.0);
+      around = clamp(sum / count, 0.25, 2.0);
     }
     if (clean > 0.0) {
       // A speck or a hole is a pixel far from the four around it: it is

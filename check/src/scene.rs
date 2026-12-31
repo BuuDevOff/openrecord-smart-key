@@ -89,8 +89,8 @@ pub struct Scene {
     pub blue: bool,
     /// The light of the whole room: 1 is a lit one.
     pub light: f32,
-    /// Whether the light is uneven: a slope from left to right, a hot spot and
-    /// a dark corner.
+    /// Whether the light is uneven: a slope from left to right, a hot spot
+    /// under a warm lamp, a dark corner, and a cooler light on the far side.
     pub uneven: bool,
     /// Whether the screen has folds, drawn as three darker bands.
     pub folds: bool,
@@ -136,6 +136,11 @@ pub struct Drawn {
 
 const GREEN: [f32; 3] = [0.18, 0.68, 0.24];
 const BLUE: [f32; 3] = [0.10, 0.24, 0.74];
+/// The screen under a cooler light.
+const COOL_GREEN: [f32; 3] = [0.10, 0.56, 0.40];
+const COOL_BLUE: [f32; 3] = [0.24, 0.22, 0.68];
+/// The light of a warm lamp.
+const WARM: [f32; 3] = [1.0, 0.92, 0.70];
 const HAIR: [f32; 3] = [0.13, 0.09, 0.07];
 const SKIN: [f32; 3] = [0.86, 0.64, 0.52];
 const TOP: [f32; 3] = [0.72, 0.72, 0.78];
@@ -177,15 +182,16 @@ impl Scene {
         }
     }
 
-    /// The light the screen has at `u`, `v`.
-    fn lit(&self, u: f32, v: f32) -> f32 {
-        let mut light = self.light;
+    /// The light the screen has at `u`, `v`, and how much of the lamp's own
+    /// white light it sends back there.
+    fn lit(&self, u: f32, v: f32) -> (f32, f32) {
+        let (mut light, mut lamp) = (self.light, 0.0);
         if self.uneven {
             let slope = 1.0 - 0.5 * (u / 1.778);
-            let hot =
-                0.4 * (-((u - 0.45).powi(2) + (v - 0.25).powi(2)) / (2.0 * 0.16 * 0.16)).exp();
+            let hot = (-((u - 0.45).powi(2) + (v - 0.25).powi(2)) / (2.0 * 0.16 * 0.16)).exp();
             let corner = ((u - 1.778).powi(2) + (v - 1.0).powi(2)).sqrt();
-            light *= (slope + hot) * (1.0 - 0.6 * smooth(1.0 - corner / 0.6));
+            light *= (slope + 0.25 * hot) * (1.0 - 0.6 * smooth(1.0 - corner / 0.6));
+            lamp = 0.3 * hot * self.light;
         }
         if self.folds {
             // Each fold: a point it goes through, its direction, its half width.
@@ -200,13 +206,20 @@ impl Scene {
                 light *= 1.0 - 0.25 * smooth(1.0 - apart / (2.0 * half));
             }
         }
-        light
+        (light, lamp)
     }
 
-    /// The screen alone at `u`, `v`.
+    /// The screen alone at `u`, `v`. Uneven light changes its color too, as it
+    /// does in a room: the lamp of the hot spot is warm and washes the color
+    /// out, and the far side is lit by a cooler light.
     fn screen(&self, u: f32, v: f32) -> [f32; 3] {
-        let light = self.lit(u, v);
-        self.screen_color().map(|part| (part * light).min(1.0))
+        let (light, lamp) = self.lit(u, v);
+        let mut color = self.screen_color();
+        if self.uneven {
+            let cool = if self.blue { COOL_BLUE } else { COOL_GREEN };
+            color = mix(color, cool, 0.6 * (u / 1.778));
+        }
+        [0, 1, 2].map(|i| (color[i] * light + WARM[i] * lamp).min(1.0))
     }
 }
 

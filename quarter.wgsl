@@ -30,7 +30,7 @@ fn effect(uv: vec2f) -> vec4f {
       let c = chroma(rgb, y);
       let m = length(c);
       // A screen has a color: a white, a grey or a black is not one.
-      let colored = smoothstep(0.10, 0.20, m / max(y, 0.02)) * smoothstep(0.008, 0.016, m);
+      let colored = smoothstep(0.10, 0.20, m / max(y, 0.02)) * smoothstep(0.02, 0.035, m);
       var hue = like(c, green);
       if (mode == AUTO) { hue = max(hue, like(c, blue)); }
       if (mode == BLUE) { hue = like(c, blue); }

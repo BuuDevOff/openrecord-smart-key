@@ -293,16 +293,10 @@ impl SmartKey {
         self.read(&self.pass(last, self.params(values), (&flat, &source), size))
     }
 
-    /// The plain key at its best on `picture`: every strength and three edge
-    /// softnesses are tried, and the one nearest to `truth` is kept. Gives the
-    /// settings and the mask.
-    #[must_use]
-    pub fn best_plain(
-        &self,
-        picture: &Picture,
-        (screen, truth): ([u8; 3], &[u8]),
-        values: Values,
-    ) -> (String, Picture) {
+    /// The settings nearest to `truth` among every strength and three edge
+    /// softnesses, added to `values`: their names and the mask `key` makes
+    /// with them.
+    fn best(truth: &[u8], values: Values, key: impl Fn(Values) -> Picture) -> (String, Picture) {
         let mut best: Option<(f64, String, Picture)> = None;
         for strength in (0..=100).step_by(5) {
             for softness in [30, 50, 70] {
@@ -312,7 +306,7 @@ impl SmartKey {
                     ("strength", strength.as_str()),
                     ("softness", softness.as_str()),
                 ]);
-                let made = self.plain(picture, screen, &set);
+                let made = key(&set);
                 let mean = crate::scene::score(&made.alpha(), truth).mean;
                 if best.as_ref().is_none_or(|(least, ..)| mean < *least) {
                     let name = format!("strength {strength}, edge softness {softness}");
@@ -322,6 +316,24 @@ impl SmartKey {
         }
         let (_, name, made) = best.unwrap();
         (name, made)
+    }
+
+    /// The plain key at its best on `picture`: the settings a user could
+    /// find by hand, knowing the truth.
+    #[must_use]
+    pub fn best_plain(
+        &self,
+        picture: &Picture,
+        (screen, truth): ([u8; 3], &[u8]),
+        values: Values,
+    ) -> (String, Picture) {
+        Self::best(truth, values, |set| self.plain(picture, screen, set))
+    }
+
+    /// The effect at its best on `picture`, found the same way.
+    #[must_use]
+    pub fn best_smart(&self, picture: &Picture, truth: &[u8], values: Values) -> (String, Picture) {
+        Self::best(truth, values, |set| self.run(picture, set))
     }
 
     /// The middle of the times the card takes for the whole effect.
@@ -338,5 +350,36 @@ impl SmartKey {
         }
         all.sort();
         all[all.len() / 2]
+    }
+
+    /// The middle of the times of each pass, in order.
+    #[must_use]
+    pub fn time_passes(
+        &self,
+        source: &PooledTexture,
+        values: Values,
+        turns: usize,
+    ) -> Vec<Duration> {
+        let params = self.params(values);
+        let (width, height) = source.size();
+        let mut timer = GpuTimer::new(&self.device, 16).unwrap();
+        let mut all: Vec<Vec<Duration>> = vec![Vec::new(); self.passes.len()];
+        for _ in 0..turns {
+            let mut made: Vec<PooledTexture> = Vec::new();
+            for (index, pass) in self.passes.iter().enumerate() {
+                let size = (width.div_ceil(pass.shrink), height.div_ceil(pass.shrink));
+                let span = timer.begin(&self.device.lock_context()).unwrap().unwrap();
+                let picture = made.last().unwrap_or(source);
+                let output = self.pass(index, params, (picture, source), size);
+                timer.end(&self.device.lock_context(), span).unwrap();
+                made.push(output);
+            }
+            let times = timer.wait_all(&self.device.lock_context()).unwrap();
+            for (pass, time) in all.iter_mut().zip(times.into_iter().flatten()) {
+                pass.push(time);
+            }
+        }
+        all.iter_mut().for_each(|pass| pass.sort());
+        all.iter().map(|pass| pass[pass.len() / 2]).collect()
     }
 }

@@ -41,7 +41,7 @@ fn whole() -> vec2f {
 // something pale of the screen's hue, is not the screen.
 fn kept(v: vec4f, screen: vec2f) -> vec4f {
   if (v.a <= 0.0 || screen.x * (v.b - luma(v.rgb)) > 0.0) { return vec4f(0.0); }
-  return v * smoothstep(0.45, 0.65, colored(v) / max(screen.y, 0.00001));
+  return v * smoothstep(0.22, 0.32, colored(v) / max(screen.y, 0.00001));
 }
 
 fn effect(uv: vec2f) -> vec4f {
