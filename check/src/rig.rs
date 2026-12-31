@@ -307,18 +307,22 @@ impl SmartKey {
         self.read(&self.draw_to(&self.upload(picture), values, index))
     }
 
-    /// `picture` keyed against one color for the whole picture: the last pass
-    /// alone, which is then a plain key.
+    /// `picture` keyed against one color for the whole picture: the last two
+    /// passes alone, the grain around each place and the key, which is then a
+    /// plain key that knows the grain.
     #[must_use]
     pub fn plain(&self, picture: &Picture, screen: [u8; 3], values: Values) -> Picture {
         let [r, g, b] = screen;
-        // Half opaque: nothing is said of what is around each pixel.
-        let flat = self.upload(&Picture::from_fn(16, 16, |_, _| [r, g, b, 128]));
+        let flat = self.upload(&Picture::from_fn(16, 16, |_, _| [r, g, b, 255]));
         let source = self.upload(picture);
         let last = self.passes.len() - 1;
         let size = (picture.width, picture.height);
+        let shrink = self.passes[last - 1].shrink;
+        let small = (size.0.div_ceil(shrink), size.1.div_ceil(shrink));
+        let params = self.params(values);
         self.forget();
-        self.read(&self.pass(last, self.params(values), (&flat, &source), size))
+        let near = self.pass(last - 1, params, (&flat, &source), small);
+        self.read(&self.pass(last, params, (&near, &source), size))
     }
 
     /// The settings nearest to `truth` among every strength and three edge

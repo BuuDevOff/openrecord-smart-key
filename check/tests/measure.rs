@@ -3,7 +3,8 @@
 #![cfg(windows)]
 
 use smart_key_check::scene::{score, Figure, Scene, Score};
-use smart_key_check::{card, software, SmartKey};
+use smart_key_check::webcam::{holes, isolated, kept, left, Part, Wall, Webcam};
+use smart_key_check::{card, first_version, plugin, software, SmartKey};
 
 #[test]
 #[ignore = "a measurement, not a check"]
@@ -152,6 +153,80 @@ fn how_far_from_the_truth() {
             &format!("plain key, one color ({set})"),
             score(&plain.alpha(), &drawn.truth),
         );
+    }
+}
+
+/// The webcam scenes, an olive wall with little light and a room with no
+/// screen, through version 1.0.0 and through this one, at untouched settings:
+/// the eighth frame, each frame with its own grain.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn how_far_on_a_webcam() {
+    let usual = Webcam::new(960, 540);
+    let scenes = [
+        ("Olive wall", usual),
+        (
+            "Olive wall, more light on its left",
+            Webcam {
+                lit_left: true,
+                ..usual
+            },
+        ),
+        (
+            "Olive wall, half as much grain again",
+            Webcam {
+                noise: 1.5,
+                ..usual
+            },
+        ),
+        ("Olive wall, 1920 x 1080", Webcam::new(1920, 1080)),
+        (
+            "Room with no screen",
+            Webcam {
+                wall: Wall::Room,
+                ..usual
+            },
+        ),
+    ];
+    println!("| | wall left | dark part | bright part | alone | holes | cables | curls |");
+    for (name, scene) in scenes {
+        let filmed = scene.draw();
+        println!("| **{name}** | | | | | | | |");
+        for (version, folder) in [("1.0.0", first_version()), ("1.0.1", plugin())] {
+            let key = SmartKey::of(card().unwrap_or_else(software), &folder);
+            let mut mask = Vec::new();
+            for seed in 1..=8 {
+                mask = key
+                    .read(&key.draw(&key.upload(&filmed.frame(seed)), &[]))
+                    .alpha();
+            }
+            let wall = filmed.where_is(Part::Wall);
+            let whole = [
+                Part::Skin,
+                Part::Red,
+                Part::White,
+                Part::Grey,
+                Part::Black,
+                Part::Chrome,
+                Part::Hair,
+            ];
+            let mut subject = vec![false; wall.len()];
+            for part in whole {
+                for (all, one) in subject.iter_mut().zip(filmed.where_is(part)) {
+                    *all |= one;
+                }
+            }
+            println!(
+                "| {version} | {:.2} | {:.2} | {:.2} | {:.4} | {:.2} | {:.0} | {:.0} |",
+                left(&mask, &wall),
+                left(&mask, &filmed.wall_lit(0.0, 0.3)),
+                left(&mask, &filmed.wall_lit(0.6, 1.1)),
+                isolated(&mask, &wall, scene.width, scene.height),
+                holes(&mask, &subject),
+                kept(&mask, &filmed.where_is(Part::Cable)),
+                kept(&mask, &filmed.where_is(Part::Curl)),
+            );
+        }
     }
 }
 
