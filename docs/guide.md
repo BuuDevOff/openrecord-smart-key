@@ -2,8 +2,9 @@
 
 [Français](guide.fr.md)
 
-Add the filter to the source that films your green or blue screen: its filters,
-then **OR Smart Key**. It works as it is on a green screen that is badly lit.
+Add the filter to the source that films your screen: its filters, then
+**OR Smart Key**. It works as it is on a green or blue screen that is badly
+lit, and on a plain wall of one strong color between yellow-green and blue.
 Put the scene you want behind that source.
 
 ## Presets
@@ -14,14 +15,21 @@ Put the scene you want behind that source.
 | Dark room | little light and a noisy picture: more strength, more clean-up |
 | Wrinkled screen | folds and creases: more strength |
 | Blue screen | a blue screen, when the subject wears green |
+| Yellow-green wall | an olive or yellow-green wall, when the automatic color picks something else |
 
 ## Settings
 
-**Screen color.** *Automatic* looks at the whole picture and decides between
-green and blue. Choose *Green* or *Blue* when it decides wrong, which can happen
-when the subject fills most of the picture. Choose *A color you pick* for a
-screen of another color, and give its color: only its hue counts, not how bright
-it is.
+**Screen color.** *Automatic* learns the color from the picture: the color that
+the most of the picture shares, from yellow-green to blue. It needs the screen
+to cover an eighth of the picture or more. Choose *Green* or *Blue* when it
+learns the wrong one, which can happen when the subject fills most of the
+picture or wears a lot of one color. Choose *A color you pick* for a screen of
+another color, or for a wall, and give its color: only its hue counts, not how
+bright it is.
+
+When the picture has no screen, the filter leaves it as it is. A wall of a
+strong yellow, green or blue is taken for a screen, whether you mean it or not:
+turn the filter off for a source that has no screen.
 
 **Strength.** How readily a pixel is taken for the screen. Raise it when parts
 of the screen stay. Lower it when parts of the subject go, or when hair gets too
@@ -65,6 +73,10 @@ The filter makes up for bad light, it does not replace light.
 - A lamp so strong that a part of the screen looks white has the same effect:
   move it away or turn it.
 - A faster shutter gives less blur on hands that move.
+- A webcam with little light makes grain. The filter measures it and removes a
+  dark wall without specks, but thin things in front of it, a cable, a curl of
+  hair, lose a third of what they cover or more. More light is what brings them
+  back; a higher **Edge softness** helps a little.
 
 ## What it cannot do
 
