@@ -5,7 +5,8 @@
 
 use smart_key_check::scene::score;
 use smart_key_check::webcam::{
-    color_apart, holes, isolated, kept, left, Filmed, Part, Wall, Webcam,
+    color_apart, holes, isolated, kept, left, tint_of_edges, Filmed, Part, Wall, Webcam,
+    PALE_GREENER, PALE_YELLOWER,
 };
 use smart_key_check::{card, first_version, software, Picture, SmartKey};
 
@@ -47,6 +48,49 @@ fn the_first_version_left_the_olive_wall() {
         assert!(bright >= 45.0, "{bright}");
         let alone = isolated(&mask, &wall, WIDTH, HEIGHT);
         assert!(alone >= 0.1, "{alone}");
+    }
+}
+
+/// A wall of the same hues with less color, 45 % of full, is nearer to grey
+/// and to khaki. Version 1.0.0 left all of the yellower one; it goes too, and
+/// the subject stays.
+#[test]
+fn a_paler_olive_wall_goes() {
+    let old = SmartKey::of(card().unwrap_or_else(software), &first_version());
+    let usual = Webcam::new(WIDTH, HEIGHT);
+    let yellower = Webcam {
+        paint: PALE_YELLOWER,
+        ..usual
+    };
+    let greener = Webcam {
+        paint: PALE_GREENER,
+        ..usual
+    };
+    let filmed = yellower.draw();
+    let mask = filmed_through(&old, &filmed, &[]).1.alpha();
+    let stayed = left(&mask, &filmed.where_is(Part::Wall));
+    assert!(stayed >= 95.0, "{stayed}");
+    for key in SmartKey::all() {
+        for scene in [yellower, greener] {
+            let filmed = scene.draw();
+            let mask = filmed_through(&key, &filmed, &[]).1.alpha();
+            let wall = filmed.where_is(Part::Wall);
+            let all = left(&mask, &wall);
+            assert!(all <= 0.4, "{all}");
+            let alone = isolated(&mask, &wall, WIDTH, HEIGHT);
+            assert!(alone <= 0.015, "{alone}");
+            for part in [Part::Skin, Part::Red, Part::White, Part::Grey, Part::Black] {
+                let gone = holes(&mask, &filmed.where_is(part));
+                assert!(gone <= 0.1, "{part:?}: {gone}");
+            }
+            // Dark hair that such a wall lights is nearly of its color: a
+            // twentieth of it goes with the yellower wall.
+            let hair = holes(&mask, &filmed.where_is(Part::Hair));
+            assert!(hair <= 8.0, "{hair}");
+            let (source, made) = filmed_through(&key, &filmed, &[]);
+            let skin = color_apart(&source, &made, &filmed.where_is(Part::Skin));
+            assert!(skin <= 1.0, "{skin}");
+        }
     }
 }
 
@@ -124,6 +168,26 @@ fn skin_keeps_its_color_in_front_of_an_olive_wall() {
                 let moved = color_apart(&source, &made, &filmed.where_is(part));
                 assert!(moved <= 1.0, "{part:?}: {moved}");
             }
+        }
+    }
+}
+
+/// A lens mixes the wall into the rim of what is in front of it, and a red
+/// rim stays opaque: the wall's yellow-green is taken out of it. The rim of
+/// the red top has no more green than its middle.
+#[test]
+fn the_rim_of_a_red_top_is_not_olive() {
+    for key in SmartKey::all() {
+        for filmed in walls() {
+            let made = filmed_through(&key, &filmed, &[]).1;
+            for part in [Part::Red, Part::Grey, Part::White] {
+                let tint = tint_of_edges(&filmed, &made, part);
+                assert!(tint.abs() <= 8.0, "{part:?}: {tint}");
+            }
+            // Without the spill removal the wall shows there.
+            let kept = filmed_through(&key, &filmed, &[("spill", "0")]).1;
+            let tint = tint_of_edges(&filmed, &kept, Part::Red);
+            assert!(tint >= 15.0, "{tint}");
         }
     }
 }
@@ -236,8 +300,10 @@ fn a_room_without_a_screen_is_left_alone() {
     }
 }
 
-/// A screen is the color that the most of the picture shares: a thing of the
-/// screen's kind of color that covers a twentieth of a room is not one.
+/// With the automatic color a screen is the color that the most of the
+/// picture shares: a green thing that covers a twentieth of a room is not one.
+/// When the user names the color, it is looked for however small it is, as in
+/// version 1.0.0.
 #[test]
 fn a_small_green_thing_is_not_a_screen() {
     let key = SmartKey::new(card().unwrap_or_else(software));
@@ -249,7 +315,13 @@ fn a_small_green_thing_is_not_a_screen() {
         }
     });
     assert!(key.run(&source, &[]) == source);
-    // Its color picked by hand changes nothing to that.
-    let picked = key.run(&source, &[("screen", "picked"), ("color", "#28aa3cff")]);
-    assert!(picked == source);
+    let named: [&[(&str, &str)]; 2] = [
+        &[("screen", "green")],
+        &[("screen", "picked"), ("color", "#28aa3cff")],
+    ];
+    for values in named {
+        let made = key.run(&source, values);
+        assert_eq!(made.at(110, 105)[3], 0, "{values:?}");
+        assert_eq!(made.at(400, 200), source.at(400, 200), "{values:?}");
+    }
 }

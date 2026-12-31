@@ -3,7 +3,9 @@
 #![cfg(windows)]
 
 use smart_key_check::scene::{score, Figure, Scene, Score};
-use smart_key_check::webcam::{holes, isolated, kept, left, Part, Wall, Webcam};
+use smart_key_check::webcam::{
+    holes, isolated, kept, left, Part, Wall, Webcam, PALE_GREENER, PALE_YELLOWER,
+};
 use smart_key_check::{card, first_version, plugin, software, SmartKey};
 
 #[test]
@@ -180,6 +182,28 @@ fn how_far_on_a_webcam() {
             },
         ),
         ("Olive wall, 1920 x 1080", Webcam::new(1920, 1080)),
+        (
+            "Paler olive wall, yellower",
+            Webcam {
+                paint: PALE_YELLOWER,
+                ..usual
+            },
+        ),
+        (
+            "Paler olive wall, greener",
+            Webcam {
+                paint: PALE_GREENER,
+                ..usual
+            },
+        ),
+        (
+            "Paler olive wall, greener, more light on its left",
+            Webcam {
+                paint: PALE_GREENER,
+                lit_left: true,
+                ..usual
+            },
+        ),
         (
             "Room with no screen",
             Webcam {

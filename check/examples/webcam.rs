@@ -45,7 +45,12 @@ fn main() {
         noise: 1.5,
         ..usual
     };
+    let pale = Webcam {
+        paint: smart_key_check::webcam::PALE_YELLOWER,
+        ..usual
+    };
     let scenes = [
+        ("pale", pale),
         ("olive", usual),
         ("room", room),
         ("lit-left", lit_left),

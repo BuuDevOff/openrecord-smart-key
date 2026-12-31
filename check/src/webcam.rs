@@ -61,7 +61,19 @@ pub struct Webcam {
     /// Whether the left of the wall has a little more light: (52, 62, 24) at
     /// its edge, not (45, 55, 22) over its left third.
     pub lit_left: bool,
+    /// The paint of the wall on its dark side, in its middle and where the
+    /// lamp reaches, as the camera gives them, from 0 to 255.
+    pub paint: [[u8; 3]; 3],
 }
+
+/// The wall of the picture the scene is drawn from: a hue of 62 to 67
+/// degrees, six tenths of full color.
+pub const OLIVE: [[u8; 3]; 3] = [[45, 55, 22], [105, 110, 40], [135, 140, 55]];
+/// The same wall with the least color such a picture has, 45 % of full, at
+/// the yellow end of its hues.
+pub const PALE_YELLOWER: [[u8; 3]; 3] = [[54, 55, 30], [108, 110, 60], [138, 140, 77]];
+/// And at the green end of its hues.
+pub const PALE_GREENER: [[u8; 3]; 3] = [[49, 55, 30], [98, 110, 60], [124, 140, 77]];
 
 impl Webcam {
     /// The olive wall with every fault, and the figure.
@@ -75,6 +87,7 @@ impl Webcam {
             blocks: true,
             figure: true,
             lit_left: false,
+            paint: OLIVE,
         }
     }
 }
@@ -99,9 +112,6 @@ pub struct Filmed {
     blocks: bool,
 }
 
-const OLIVE_DARK: [f32; 3] = [45.0 / 255.0, 55.0 / 255.0, 22.0 / 255.0];
-const OLIVE: [f32; 3] = [105.0 / 255.0, 110.0 / 255.0, 40.0 / 255.0];
-const OLIVE_BRIGHT: [f32; 3] = [135.0 / 255.0, 140.0 / 255.0, 55.0 / 255.0];
 const BEIGE: [f32; 3] = [0.78, 0.71, 0.55];
 const GREY_WALL: [f32; 3] = [0.74, 0.74, 0.73];
 const WOOD: [f32; 3] = [0.59, 0.39, 0.24];
@@ -231,14 +241,15 @@ impl Webcam {
         ((slope + upper_right) * (1.0 - corners * smooth((far - 0.55) / 0.45))).clamp(0.0, 1.0)
     }
 
-    /// The cloth under a light from 0 to 1.
-    fn olive(light: f32) -> [f32; 3] {
+    /// The wall under a light from 0 to 1.
+    fn olive(&self, light: f32) -> [f32; 3] {
+        let [dark, middle, bright] = self.paint.map(|c| c.map(|part| f32::from(part) / 255.0));
         if light < 0.12 {
-            OLIVE_DARK
+            dark
         } else if light < 0.5 {
-            mix(OLIVE_DARK, OLIVE, (light - 0.12) / 0.38)
+            mix(dark, middle, (light - 0.12) / 0.38)
         } else {
-            mix(OLIVE, OLIVE_BRIGHT, (light - 0.5) / 0.5)
+            mix(middle, bright, (light - 0.5) / 0.5)
         }
     }
 
@@ -269,7 +280,7 @@ impl Webcam {
     fn wall_at(&self, u: f32, v: f32) -> [f32; 3] {
         let light = self.light(u, v);
         match self.wall {
-            Wall::Olive => Self::olive(light),
+            Wall::Olive => self.olive(light),
             Wall::Room => Self::room(u, v, light),
         }
     }
@@ -618,6 +629,31 @@ pub fn isolated(mask: &[u8], which: &[bool], width: u32, height: u32) -> f64 {
     } else {
         100.0 * alone / all
     }
+}
+
+/// How much of the wall's yellow-green the edge of `part` has in `made`: the
+/// mean of green less blue, in steps of 255, over the pixels that the part
+/// covers in part and that `made` keeps a quarter opaque or more, less the
+/// same mean over the pixels it covers whole. Meant for a part that has as
+/// much green as blue: red, grey, white.
+#[must_use]
+pub fn tint_of_edges(filmed: &Filmed, made: &Picture, part: Part) -> f64 {
+    let (mut edge, mut edges, mut core, mut cores) = (0.0, 0.0, 0.0, 0.0);
+    let pixels = made.data.as_chunks::<4>().0.iter();
+    for ((pixel, truth), is) in pixels.zip(&filmed.truth).zip(&filmed.parts) {
+        if *is != part || pixel[3] < 64 {
+            continue;
+        }
+        let tint = f64::from(pixel[1]) - f64::from(pixel[2]);
+        if *truth == 255 {
+            core += tint;
+            cores += 1.0;
+        } else if (48..=208).contains(truth) {
+            edge += tint;
+            edges += 1.0;
+        }
+    }
+    edge / f64::max(edges, 1.0) - core / f64::max(cores, 1.0)
 }
 
 /// The mean distance between the colors of two pictures over the pixels of

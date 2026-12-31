@@ -116,7 +116,21 @@ fn effect(uv: vec2f) -> vec4f {
   // Only what a color has of the screen's beyond what it has of another hue
   // is a reflection: skin in front of a yellow-green wall keeps its yellow.
   let lent = max(along - length(cp - along * cs) / sqrt(ss), 0.0);
-  let neutral = color(y, cp - param(4u).x / 100.0 * lent * cs);
+  // Beside the screen it is not so: a lens mixes the screen into the two
+  // pixels at the rim of a red or a white thing, which stay opaque. There all
+  // that the color has of the screen's goes.
+  var beside = 0.0;
+  if (lent < along) {
+    let step = 2 * max(1, i32(round(original_size().y / 1080.0)));
+    for (var k = 0; k < 4; k++) {
+      let q = original_pixel(at + vec2i((k & 1) * (k - 2), (1 - (k & 1)) * (k - 1)) * step);
+      let near = q.rgb / max(q.a, 0.00001);
+      let yq = luma(near);
+      beside = max(beside, shows(chroma(near, yq), cs, ss));
+    }
+  }
+  let taken = mix(lent, along, smoothstep(0.6, 0.9, beside));
+  let neutral = color(y, cp - param(4u).x / 100.0 * taken * cs);
   // On an edge the pixel is part screen: that part of the screen's light goes
   // too, so a hair is not left with a bright rim.
   let through = min(along, 0.95);
