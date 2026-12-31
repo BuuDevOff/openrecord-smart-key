@@ -1,8 +1,8 @@
 // Pass 1, 32 times smaller: the color of the screen, learned from the picture.
 // 160 cells spread over the picture are sorted by hue. The hue that the most
 // cells share is the screen's, and the mean color of those cells is the color
-// every point of this pass gives. Black when no hue covers an eighth of the
-// picture: there is no screen then.
+// every point of this pass gives. Black when there is no screen: with the
+// automatic color, when no hue covers an eighth of the picture.
 const AUTO: i32 = 0; const GREEN: i32 = 1; const BLUE: i32 = 2; const PICKED: i32 = 3;
 
 fn effect(uv: vec2f) -> vec4f {
@@ -60,6 +60,11 @@ fn effect(uv: vec2f) -> vec4f {
       found = colors[before] + colors[k] + colors[after];
     }
   }
-  if (most < 0.125 * max(seen, 1.0) || found.a <= 0.0) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+  // Automatic: a color that less than an eighth of the picture shares is a
+  // thing in a room, not a screen. A color that the user named is looked for
+  // however small it is.
+  var least = 0.125;
+  if (mode != AUTO) { least = 0.004; }
+  if (most < least * max(seen, 1.0) || found.a <= 0.0) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   return vec4f(found.rgb / found.a, 1.0);
 }
