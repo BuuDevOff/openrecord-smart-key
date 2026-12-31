@@ -3,7 +3,7 @@
 #![cfg(windows)]
 
 use smart_key_check::scene::{score, Figure, Scene, Score};
-use smart_key_check::{card, SmartKey};
+use smart_key_check::{card, software, SmartKey};
 
 #[test]
 #[ignore = "a measurement, not a check"]
@@ -58,8 +58,7 @@ fn line(name: &str, made: Score) {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn how_far_from_the_truth() {
-    let Some(card) = card() else { return };
-    let key = SmartKey::new(card);
+    let key = SmartKey::new(card().unwrap_or_else(software));
     let lit = Scene::new(960, 540);
     let scenes = [
         (
@@ -162,8 +161,7 @@ fn how_far_from_the_truth() {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn how_still_it_is() {
-    let Some(card) = card() else { return };
-    let mut key = SmartKey::new(card);
+    let mut key = SmartKey::new(card().unwrap_or_else(software));
     let lit = Scene::new(960, 540);
     let dark = key
         .presets()

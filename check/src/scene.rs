@@ -168,17 +168,17 @@ const BLUE_TOP: [f32; 3] = [0.10, 0.20, 0.72];
 /// Where the middle of the figure is, across.
 const MIDDLE: f32 = 0.889;
 
-fn smooth(t: f32) -> f32 {
+pub(crate) fn smooth(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
-fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+pub(crate) fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * t)
 }
 
 /// A number from -1 to 1 for a pixel, a channel and a frame.
-fn noise(x: u32, y: u32, channel: u32, seed: u32) -> f32 {
+pub(crate) fn noise(x: u32, y: u32, channel: u32, seed: u32) -> f32 {
     let mut n = x.wrapping_mul(0x9E37_79B1)
         ^ y.wrapping_mul(0x85EB_CA77)
         ^ channel.wrapping_mul(0xC2B2_AE3D)
@@ -244,22 +244,22 @@ impl Scene {
 }
 
 /// How much of a pixel a shape covers, from its distance to the edge in pixels.
-fn cover(distance: f32) -> f32 {
+pub(crate) fn cover(distance: f32) -> f32 {
     (0.5 - distance).clamp(0.0, 1.0)
 }
 
 /// The distance to an ellipse, about: exact on its axes.
-fn ellipse(u: f32, v: f32, (cx, cy): (f32, f32), (rx, ry): (f32, f32)) -> f32 {
+pub(crate) fn ellipse(u: f32, v: f32, (cx, cy): (f32, f32), (rx, ry): (f32, f32)) -> f32 {
     let k = f32::hypot((u - cx) / rx, (v - cy) / ry);
     (k - 1.0) * rx.min(ry)
 }
 
-fn rounded(u: f32, v: f32, (cx, cy): (f32, f32), (hx, hy): (f32, f32), r: f32) -> f32 {
+pub(crate) fn rounded(u: f32, v: f32, (cx, cy): (f32, f32), (hx, hy): (f32, f32), r: f32) -> f32 {
     let (qx, qy) = ((u - cx).abs() - hx + r, (v - cy).abs() - hy + r);
     f32::hypot(qx.max(0.0), qy.max(0.0)) + qx.max(qy).min(0.0) - r
 }
 
-fn segment(u: f32, v: f32, (ax, ay): (f32, f32), (bx, by): (f32, f32)) -> f32 {
+pub(crate) fn segment(u: f32, v: f32, (ax, ay): (f32, f32), (bx, by): (f32, f32)) -> f32 {
     let (px, py, dx, dy) = (u - ax, v - ay, bx - ax, by - ay);
     let t = ((px * dx + py * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
     f32::hypot(px - t * dx, py - t * dy)
@@ -288,7 +288,7 @@ fn strands(middle: f32) -> Vec<Strand> {
 }
 
 /// One layer over what is under it.
-fn over(under: &mut ([f32; 3], f32), color: [f32; 3], alpha: f32) {
+pub(crate) fn over(under: &mut ([f32; 3], f32), color: [f32; 3], alpha: f32) {
     under.0 = mix(under.0, color, alpha);
     under.1 = alpha + under.1 * (1.0 - alpha);
 }

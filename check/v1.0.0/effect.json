@@ -1,0 +1,35 @@
+{
+  "passes": [
+    {"shader": "quarter.wgsl", "shrink": 4},
+    {"shader": "sixteenth.wgsl", "shrink": 16},
+    {"shader": "fill.wgsl", "shrink": 16},
+    {"shader": "fill.wgsl", "shrink": 16},
+    {"shader": "fill.wgsl", "shrink": 16},
+    {"shader": "fill.wgsl", "shrink": 16},
+    {"shader": "fill.wgsl", "shrink": 16},
+    {"shader": "field.wgsl", "shrink": 16},
+    {"shader": "key.wgsl"}
+  ],
+  "remembers": 8,
+  "settings": [
+    {"key": "screen", "label": {"en": "Screen color", "fr": "Couleur de l'écran"}, "control": {"type": "choice", "default": "auto", "options": [
+        {"value": "auto", "label": {"en": "Automatic (green or blue)", "fr": "Automatique (vert ou bleu)"}},
+        {"value": "green", "label": {"en": "Green", "fr": "Vert"}},
+        {"value": "blue", "label": {"en": "Blue", "fr": "Bleu"}},
+        {"value": "picked", "label": {"en": "A color you pick", "fr": "Une couleur que vous choisissez"}}
+    ]}},
+    {"key": "color", "label": {"en": "Color of the screen", "fr": "Couleur de l'écran choisie"}, "only_when": ["screen", "picked"], "control": {"type": "color", "default": "#2fb146ff"}},
+    {"key": "strength", "label": {"en": "Strength (%)", "fr": "Force (%)"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 50}},
+    {"key": "softness", "label": {"en": "Edge softness (%)", "fr": "Douceur des bords (%)"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 50}},
+    {"key": "spill", "label": {"en": "Spill removal (%)", "fr": "Retrait des reflets de l'écran (%)"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 100}},
+    {"key": "shadows", "label": {"en": "Keep shadows", "fr": "Garder les ombres"}, "control": {"type": "toggle", "default": false}},
+    {"key": "clean-up", "label": {"en": "Clean-up of specks and holes (%)", "fr": "Nettoyage des points et des trous (%)"}, "control": {"type": "number", "min": 0, "max": 100, "step": 1, "default": 40}},
+    {"key": "mask", "label": {"en": "Show the mask", "fr": "Afficher le masque"}, "control": {"type": "toggle", "default": false}}
+  ],
+  "presets": [
+    {"label": {"en": "Uneven light", "fr": "Lumière inégale"}, "values": {"screen": "auto", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
+    {"label": {"en": "Dark room", "fr": "Pièce sombre"}, "values": {"screen": "auto", "strength": "65", "softness": "40", "spill": "100", "shadows": "false", "clean-up": "60"}},
+    {"label": {"en": "Wrinkled screen", "fr": "Écran froissé"}, "values": {"screen": "auto", "strength": "65", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}},
+    {"label": {"en": "Blue screen", "fr": "Écran bleu"}, "values": {"screen": "blue", "strength": "50", "softness": "50", "spill": "100", "shadows": "false", "clean-up": "40"}}
+  ]
+}

@@ -1,6 +1,7 @@
 //! Prints how far the mask is from the truth, for settings given as
-//! `key=value`: `cargo run --example try -- strength=60`. With a folder in
-//! `TRY_OUT`, the masks are written there.
+//! `key=value`: `cargo run --example try -- strength=60`. `blue` among them
+//! makes the screen blue, and `folds` leaves the folds alone on it. With a
+//! folder in `TRY_OUT`, the masks are written there.
 #[cfg(not(windows))]
 fn main() {}
 
@@ -29,6 +30,10 @@ fn main() {
     };
     let mut scene = Scene::new(960, 540);
     scene.blue = args.iter().any(|a| a == "blue");
+    if args.iter().any(|a| a == "folds") {
+        scene.uneven = false;
+        scene.figure = smart_key_check::scene::Figure::None;
+    }
     for dark in [false, true] {
         if dark {
             scene.light = 0.35;

@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,9 +27,13 @@ pub fn software() -> Arc<D3d11Device> {
     D3d11Device::create(AdapterPreference::Warp).expect("WARP ships with Windows")
 }
 
-/// The graphics card, when there is one.
+/// The graphics card, when there is one. With `SMART_KEY_DEVICE=software` in
+/// the environment there is none: every test then runs on the software device.
 #[must_use]
 pub fn card() -> Option<Arc<D3d11Device>> {
+    if std::env::var_os("SMART_KEY_DEVICE").is_some_and(|device| device == "software") {
+        return None;
+    }
     D3d11Device::create(AdapterPreference::Default).ok()
 }
 
@@ -46,6 +51,8 @@ pub struct SmartKey {
     shaders: Vec<Effect>,
     /// The pass whose picture the next frame reads.
     remembers: usize,
+    /// The pass that gives the color of the screen at each place.
+    field: usize,
     pools: RefCell<HashMap<(u32, u32), TexturePool>>,
     /// What the pass remembered gave for the frame before.
     before: RefCell<Option<Rc<PooledTexture>>>,
@@ -56,12 +63,19 @@ pub struct SmartKey {
 impl SmartKey {
     #[must_use]
     pub fn new(device: Arc<D3d11Device>) -> Self {
-        let read = |name: &str| std::fs::read_to_string(plugin().join(name)).unwrap();
+        Self::of(device, &plugin())
+    }
+
+    /// The effect whose description and shaders are in `folder`.
+    #[must_use]
+    pub fn of(device: Arc<D3d11Device>, folder: &Path) -> Self {
+        let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
         let description: Value = serde_json::from_str(&read("effect.json")).unwrap();
         let engine = SourceFilterEngine::new(device.clone()).unwrap();
         let mut names: Vec<String> = Vec::new();
         let mut shaders = Vec::new();
         let mut passes = Vec::new();
+        let mut field = 0;
         for pass in description["passes"].as_array().unwrap() {
             let name = pass["shader"].as_str().unwrap();
             let shader = names.iter().position(|n| n == name).unwrap_or_else(|| {
@@ -72,6 +86,9 @@ impl SmartKey {
                 names.push(name.to_owned());
                 names.len() - 1
             });
+            if name == "field.wgsl" {
+                field = passes.len();
+            }
             passes.push(Pass {
                 shader,
                 shrink: u32::try_from(pass["shrink"].as_u64().unwrap_or(1)).unwrap(),
@@ -85,6 +102,7 @@ impl SmartKey {
             passes,
             shaders,
             remembers,
+            field,
             pools: RefCell::default(),
             before: RefCell::default(),
             memory: true,
@@ -171,7 +189,7 @@ impl SmartKey {
         let pool = pools.entry(size).or_insert_with(|| {
             let config = TexturePoolConfig {
                 bind_flags: filter_output_bind_flags(),
-                ..TexturePoolConfig::bgra8(10)
+                ..TexturePoolConfig::bgra8(12)
             };
             TexturePool::new(self.device.clone(), config).unwrap()
         });
@@ -279,7 +297,14 @@ impl SmartKey {
     #[must_use]
     pub fn field(&self, picture: &Picture, values: Values) -> Picture {
         self.forget();
-        self.read(&self.draw_to(&self.upload(picture), values, self.passes.len() - 2))
+        self.read(&self.draw_to(&self.upload(picture), values, self.field))
+    }
+
+    /// What the pass `index` gives for `picture`, as the first frame of it.
+    #[must_use]
+    pub fn pass_of(&self, picture: &Picture, values: Values, index: usize) -> Picture {
+        self.forget();
+        self.read(&self.draw_to(&self.upload(picture), values, index))
     }
 
     /// `picture` keyed against one color for the whole picture: the last pass
