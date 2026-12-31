@@ -22,8 +22,9 @@ voulue derrière cette source.
 **Couleur de l'écran.** *Automatique* apprend la couleur de l'image : celle que
 la plus grande part de l'image partage, du vert-jaune au bleu. Il faut que
 l'écran couvre au moins un huitième de l'image. Choisissez *Vert* ou *Bleu* s'il
-se trompe, ce qui peut arriver quand le sujet remplit presque toute l'image ou
-porte beaucoup d'une même couleur. Choisissez *Une couleur que vous choisissez*
+se trompe ou n'en trouve pas, ce qui peut arriver quand le sujet remplit presque
+toute l'image ou porte beaucoup d'une même couleur : ces deux choix prennent un
+écran aussi petit soit-il. Choisissez *Une couleur que vous choisissez*
 pour un écran d'une autre couleur, ou pour un mur, et donnez-la : seule sa
 teinte compte, pas sa luminosité.
 
@@ -88,7 +89,8 @@ Voir [Limits](../README.md#limits) dans le README (en anglais) :
 - Un sujet de la couleur de l'écran part avec lui.
 - Un mur d'un jaune, d'un vert ou d'un bleu franc est pris pour un écran. Un mur
   pâle, gris, beige ou en bois est laissé tel quel.
-- Un écran qui couvre moins d'un huitième de l'image n'est pas trouvé.
+- Un écran qui couvre moins d'un huitième de l'image n'est pas trouvé par la
+  couleur automatique : choisissez *Vert*, *Bleu* ou sa couleur.
 - Un écran sans couleur, noir ou blanc à l'image, ne peut pas être retiré.
 - Le flou de mouvement laisse un bord en partie transparent, parfois une
   traînée légère.

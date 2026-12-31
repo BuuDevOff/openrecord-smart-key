@@ -49,7 +49,8 @@ Twelve passes on the graphics card, eleven of them on small pictures:
    shares, among those from yellow-green to blue, is the screen's. It can be
    weak, as an olive wall under a poor lamp is. When less than an eighth of the
    picture shares one color, there is no screen and nothing is keyed. *Green*,
-   *Blue* and *A color you pick* narrow the vote to one part of the colors.
+   *Blue* and *A color you pick* narrow the vote to one part of the colors,
+   and take a screen however small it is.
 2. **Where the screen is** (4 times smaller). A pixel counts as screen when it
    has the hue that was learned and enough color. Each point keeps the mean
    color of its screen pixels and how many they were.
@@ -168,9 +169,9 @@ figure that moves 12 pixels a frame leaves no trace behind it in the test.
 
 ### A webcam, an olive wall, little light
 
-Version 1.0.0 knew green and blue. On a webcam in front of an olive wall under
-one weak lamp it left most of the wall, and removed the dark part of it in salt
-and pepper. That scene is drawn in [`check/src/webcam.rs`](check/src/webcam.rs)
+Version 1.0.0 knew green and blue. On a real webcam in front of an olive wall
+under one weak lamp it left almost all of the wall, and removed a part of its
+dark side in salt and pepper. That scene is drawn in [`check/src/webcam.rs`](check/src/webcam.rs)
 from the colors of such a picture: a wall from (135, 140, 55) where the lamp
 reaches to (45, 55, 22) on the dark side, darker corners, grain in light and in
 color, soft focus, the blocks of a compressed picture. In front of it, skin,
@@ -178,6 +179,12 @@ dark hair with curls 1.2 to 2.4 pixels wide, a red top, a grey headrest, a black
 arm with bright metal and cables 1.4 to 2.6 pixels wide. It is a drawing too, and
 the grain is made by arithmetic: no camera was used. Version 1.0.0 is kept in
 [`check/v1.0.0`](check/v1.0.0) to be measured beside this one.
+
+The drawing is kinder to version 1.0.0 than the camera was: it removes half to
+two thirds of the drawn wall, where it removed almost none of the real one.
+The colors of the real wall go from 45 to 65 % of full color. The first scenes
+are drawn at 60 %. Two more are drawn at 45 %, one at each end of its hues:
+version 1.0.0 leaves all of the yellower one, as it did with the camera.
 
 - **wall left**: % of the wall's pixels left more than 10 % opaque; then the
   same for its dark part and for its bright part.
@@ -204,14 +211,29 @@ grain. 960 x 540 unless said, RTX 3090 Ti, 2026-12-31.
 | **Olive wall, 1920 x 1080** | | | | | | | |
 | 1.0.0 | 53.66 | 7.07 | 100.00 | 0.4210 | 0.01 | 100 | 94 |
 | 1.0.1 | 0.04 | 0.07 | 0.01 | 0.0016 | 0.02 | 93 | 91 |
+| **Paler olive wall, yellower** | | | | | | | |
+| 1.0.0 | 100.00 | 100.00 | 100.00 | 0.0000 | 0.00 | 100 | 100 |
+| 1.0.1 | 0.11 | 0.15 | 0.07 | 0.0021 | 0.35 | 47 | 54 |
+| **Paler olive wall, greener** | | | | | | | |
+| 1.0.0 | 39.97 | 10.53 | 72.27 | 0.7896 | 0.09 | 88 | 65 |
+| 1.0.1 | 0.18 | 0.26 | 0.10 | 0.0059 | 0.04 | 48 | 62 |
+| **Paler olive wall, greener, more light on its left** | | | | | | | |
+| 1.0.0 | 47.90 | 7.17 | 84.04 | 0.3403 | 0.07 | 100 | 58 |
+| 1.0.1 | 0.11 | 0.07 | 0.12 | 0.0024 | 0.05 | 48 | 61 |
 | **Room with no screen** | | | | | | | |
 | 1.0.0 | 99.55 | 100.00 | 98.92 | 0.0000 | 0.00 | 97 | 100 |
 | 1.0.1 | 100.00 | 100.00 | 100.00 | 0.0000 | 0.00 | 100 | 100 |
 
 - The wall goes, its dark part too, and what is left of it is not salt and
-  pepper: 16 pixels in a million stand alone, against 4 267.
+  pepper: 16 pixels in a million stand alone, against 4 267. With half as much
+  grain again, 315 in a million and half a percent of the dark part stay.
 - Skin, the red top, the grey, the black and the white stay whole, and keep
   their color: the spill removal moves the skin by less than one step of 255.
+  The rim of the red top, where the lens mixed the wall in, loses the wall's
+  color.
+- **Dark hair goes in part with the palest, yellowest wall**: 6 % of it, which
+  is the 0.35 % of holes of that line. Dark brown hair that such a wall lights
+  is nearly of its color. With the other walls 0.5 to 1 % of it goes.
 - **The thin lines pay for it.** A cable or a curl about 2 pixels wide in a soft and
   grainy picture keeps about 60 % of its opacity, where version 1.0.0 kept 80 %
   of those it did not lose in the wall that stayed. At 1920 x 1080, where the
@@ -230,14 +252,15 @@ the twelve passes.
 
 | Settings | 1920 x 1080 | 2560 x 1440 | 3840 x 2160 |
 |---|---|---|---|
-| untouched | 0.54 ms | 0.67 ms | 1.24 ms |
-| clean-up at 0, shadows kept | 0.47 ms | 0.60 ms | 1.10 ms |
+| untouched | 0.56 ms | 0.70 ms | 1.33 ms |
+| clean-up at 0, shadows kept | 0.49 ms | 0.64 ms | 1.19 ms |
 
 The pass of the grain takes 0.22, 0.29 and 0.62 ms of it, the key at full size
-0.08, 0.14 and 0.31 ms, and the two passes that learn the color 0.15 to
-0.17 ms. Version 1.0.0 took 0.18, 0.25 and 0.47 ms: the grain and the vote
-are what was added. The three medians of each line were within 0.03 ms of each
-other. No other card was measured, and none with the card left alone.
+0.10, 0.18 and 0.62 ms, and the two passes that learn the color 0.15 to
+0.17 ms. Version 1.0.0 took 0.18, 0.25 and 0.47 ms: the grain, the vote and
+the rim of the spill removal are what was added. The three medians of each
+line were within 0.03 ms of each other. The card was not left alone, so these
+times may be higher than those of a card that is; no other card was measured.
 
 ## Limits
 
@@ -251,10 +274,13 @@ other. No other card was measured, and none with the card left alone.
   pale yellow, sage, sky blue, a grey one, a beige one, wood, are left alone.
   A blue top that fills an eighth of a picture with no screen would go too.
   Turn the filter off for a source with no screen.
-- **A screen that covers less than an eighth of the picture is not found.**
+- **A screen that covers less than an eighth of the picture is not found** by
+  the automatic color: choose *Green*, *Blue* or pick its color. A screen that
+  covers about an eighth can be found at one frame and not at the next, the
+  whole picture at once: nothing holds the choice from frame to frame.
 - **A weakly colored wall keys less cleanly than a studio screen.** Its color is
   near to that of dark hair that it lights, of khaki and of some wood. In the
-  drawn scene 0.5 to 1 % of the dark hair goes with the wall. The preset
+  drawn scenes 0.5 to 6 % of the dark hair goes with the wall. The preset
   Yellow-green wall names such a color, for when the automatic one picks
   another.
 - **Thin dark lines in a grainy picture are thinned by a third or more**: see

@@ -22,8 +22,9 @@ Put the scene you want behind that source.
 **Screen color.** *Automatic* learns the color from the picture: the color that
 the most of the picture shares, from yellow-green to blue. It needs the screen
 to cover an eighth of the picture or more. Choose *Green* or *Blue* when it
-learns the wrong one, which can happen when the subject fills most of the
-picture or wears a lot of one color. Choose *A color you pick* for a screen of
+learns the wrong one or finds none, which can happen when the subject fills
+most of the picture or wears a lot of one color: these two take a screen
+however small it is. Choose *A color you pick* for a screen of
 another color, or for a wall, and give its color: only its hue counts, not how
 bright it is.
 
