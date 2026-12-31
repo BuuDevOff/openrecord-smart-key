@@ -17,6 +17,7 @@ fn main() {
 mod pictures {
     use resvg::{tiny_skia, usvg};
     use smart_key_check::scene::{Figure, Scene};
+    use smart_key_check::webcam::Webcam;
     use smart_key_check::{card, plugin, software, Picture, SmartKey};
 
     fn svg(source: &str, width: u32, height: u32) -> Picture {
@@ -146,6 +147,20 @@ mod pictures {
         save(
             &sheet(&[drawn.picture.clone(), after.clone()], 2, 14),
             "before-after.png",
+        );
+
+        // A webcam with little light in front of an olive wall: its eighth
+        // frame, and what untouched settings make of it.
+        let filmed = Webcam::new(780, 440).draw();
+        key.forget();
+        let mut keyed = None;
+        for seed in 1..=8 {
+            keyed = Some(key.read(&key.draw(&key.upload(&filmed.frame(seed)), &[])));
+        }
+        key.forget();
+        save(
+            &sheet(&[filmed.frame(8), keyed.unwrap()], 2, 14),
+            "olive-wall.png",
         );
 
         // A plain key at the best settings it can be given, and this one

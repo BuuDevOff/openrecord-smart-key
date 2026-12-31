@@ -39,4 +39,4 @@ jobs:
             --notes "$(jq -r .news openrecord-listing.json)" \
             smart-key.orplugin openrecord-listing.json \
             listing/logo.png listing/banner.png listing/before-after.png \
-            listing/against-plain-key.png listing/presets.png
+            listing/against-plain-key.png listing/presets.png listing/olive-wall.png
