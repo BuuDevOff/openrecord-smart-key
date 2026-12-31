@@ -20,7 +20,7 @@ fn main() {
         for (to, from) in out
             .pixels_mut()
             .iter_mut()
-            .zip(picture.data.chunks_exact(4))
+            .zip(picture.data.as_chunks::<4>().0)
         {
             *to = tiny_skia::ColorU8::from_rgba(from[0], from[1], from[2], from[3]).premultiply();
         }

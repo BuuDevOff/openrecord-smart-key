@@ -22,6 +22,8 @@ fn how_long_it_takes() {
     ];
     for (width, height) in [(1920, 1080), (2560, 1440), (3840, 2160)] {
         let source = key.upload(&Scene::new(width, height).draw().picture);
+        // The card settles first: its first frames at a new size are slower.
+        let _ = key.time(&source, &[], 120);
         for (name, values) in cases {
             // Three times: the middle of 60 frames each.
             let times: Vec<String> = (0..3)
@@ -133,6 +135,54 @@ fn how_far_from_the_truth() {
         line(
             &format!("plain key, one color ({set})"),
             score(&plain.alpha(), &drawn.truth),
+        );
+    }
+}
+
+/// How much the mask and the color of the screen move from one frame to the
+/// next of a still scene filmed with noise, with the memory and without.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn how_still_it_is() {
+    let Some(card) = card() else { return };
+    let mut key = SmartKey::new(card);
+    let frames: Vec<_> = (1..=12)
+        .map(|seed| {
+            Scene {
+                seed,
+                ..Scene::new(960, 540)
+            }
+            .draw()
+            .picture
+        })
+        .collect();
+    for memory in [true, false] {
+        key.memory = memory;
+        key.forget();
+        let mut masks = Vec::new();
+        let mut fields = Vec::new();
+        for frame in &frames {
+            masks.push(key.read(&key.draw(&key.upload(frame), &[("mask", "true")])));
+            fields.push(if memory {
+                key.remembered().unwrap()
+            } else {
+                key.field(frame, &[])
+            });
+        }
+        let apart = |all: &[smart_key_check::Picture]| {
+            let pairs = all[6..].windows(2);
+            let (sum, count) = pairs.fold((0.0, 0.0), |(sum, count), pair| {
+                let moved = pair[0].data.iter().zip(&pair[1].data);
+                let moved: f64 = moved.map(|(a, b)| f64::from(a.abs_diff(*b))).sum();
+                #[allow(clippy::cast_precision_loss)]
+                (sum + moved, count + pair[0].data.len() as f64)
+            });
+            sum / count
+        };
+        println!(
+            "memory {memory}: the mask moves by {:.4} of 255 a pixel, the color of the screen by {:.4}",
+            apart(&masks),
+            apart(&fields)
         );
     }
 }

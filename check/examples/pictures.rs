@@ -46,7 +46,7 @@ mod pictures {
     fn save(picture: &Picture, name: &str) {
         let mut out = tiny_skia::Pixmap::new(picture.width, picture.height).unwrap();
         let pixels = out.pixels_mut().iter_mut();
-        for (to, from) in pixels.zip(picture.data.chunks_exact(4)) {
+        for (to, from) in pixels.zip(picture.data.as_chunks::<4>().0) {
             *to = tiny_skia::ColorU8::from_rgba(from[0], from[1], from[2], from[3]).premultiply();
         }
         out.save_png(plugin().join("listing").join(name)).unwrap();

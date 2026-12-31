@@ -33,7 +33,10 @@ impl Picture {
     #[must_use]
     pub fn from_bgra(width: u32, height: u32, bgra: &[u8]) -> Self {
         let mut data = bgra.to_vec();
-        data.chunks_exact_mut(4).for_each(|pixel| pixel.swap(0, 2));
+        data.as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .for_each(|pixel| pixel.swap(0, 2));
         Self {
             width,
             height,
@@ -44,7 +47,10 @@ impl Picture {
     #[must_use]
     pub fn bgra(&self) -> Vec<u8> {
         let mut data = self.data.clone();
-        data.chunks_exact_mut(4).for_each(|pixel| pixel.swap(0, 2));
+        data.as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .for_each(|pixel| pixel.swap(0, 2));
         data
     }
 
@@ -62,7 +68,12 @@ impl Picture {
     /// The alpha of each pixel.
     #[must_use]
     pub fn alpha(&self) -> Vec<u8> {
-        self.data.chunks_exact(4).map(|pixel| pixel[3]).collect()
+        self.data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|pixel| pixel[3])
+            .collect()
     }
 }
 
@@ -245,8 +256,11 @@ fn segment(u: f32, v: f32, (ax, ay): (f32, f32), (bx, by): (f32, f32)) -> f32 {
     f32::hypot(px - t * dx, py - t * dy)
 }
 
-/// The strands of hair: where each starts and ends, and its width.
-fn strands() -> Vec<((f32, f32), (f32, f32), f32)> {
+/// A strand of hair: where it starts and ends, and its width.
+type Strand = ((f32, f32), (f32, f32), f32);
+
+/// The strands of hair.
+fn strands() -> Vec<Strand> {
     (0..18_u32)
         .map(|i| {
             #[allow(clippy::cast_precision_loss)]
@@ -273,7 +287,7 @@ fn over(under: &mut ([f32; 3], f32), color: [f32; 3], alpha: f32) {
 impl Scene {
     /// The figure at `u`, `v`: its color, how much of the pixel it covers, how
     /// much of it is strand, and how strong the reflection is there.
-    fn figure_at(&self, u: f32, v: f32, lines: &[((f32, f32), (f32, f32), f32)]) -> Layer {
+    fn figure_at(&self, u: f32, v: f32, lines: &[Strand]) -> Layer {
         #[allow(clippy::cast_precision_loss)]
         let pixels = self.height as f32;
         let mut made = ([0.0; 3], 0.0);

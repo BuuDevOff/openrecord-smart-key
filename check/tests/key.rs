@@ -406,7 +406,13 @@ fn the_mask_is_shown() {
         let drawn = Scene::new(WIDTH, HEIGHT).draw();
         let made = key.run(&drawn.picture, &[]);
         let mask = key.run(&drawn.picture, &[("mask", "true")]);
-        for (shown, pixel) in mask.data.chunks_exact(4).zip(made.data.chunks_exact(4)) {
+        for (shown, pixel) in mask
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(made.data.as_chunks::<4>().0)
+        {
             assert_eq!(shown[3], 255);
             assert!(shown[0] == shown[1] && shown[1] == shown[2]);
             assert!(shown[0].abs_diff(pixel[3]) <= 1, "{shown:?} {pixel:?}");
